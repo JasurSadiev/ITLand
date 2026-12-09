@@ -23,7 +23,7 @@ Check that all application migrations, including messaging migrations `0013` and
 
 ## Vercel environment variables
 
-In Vercel, use Node.js 22, set the install command to `bun install --frozen-lockfile` and the build command to `npm run build`. The build produces the Vercel Build Output API directory, including the cron configuration. Set these variables in Vercel project settings, not in source code or chat. Deploy/redeploy after changing them. Values are not provided in this repository.
+In Vercel, use Node.js 22, set the install command to `bun install --frozen-lockfile` and the build command to `npm run build`. The build produces the Vercel Build Output API directory; Vercel applies the cron configuration from `vercel.json`. Set these variables in Vercel project settings, not in source code or chat. Deploy/redeploy after changing them. Values are not provided in this repository.
 
 | Variable | Purpose |
 | --- | --- |
