@@ -1,0 +1,4 @@
+ALTER FUNCTION public.save_family_secure(uuid,text,text,text,uuid[]) RENAME TO save_family_with_id_secure;
+CREATE FUNCTION public.save_family_secure(_full_name text, _email text, _phone text, _child_ids uuid[], _parent_id uuid DEFAULT NULL) RETURNS uuid LANGUAGE sql SECURITY INVOKER SET search_path = public AS $$ SELECT public.save_family_with_id_secure(_parent_id,_full_name,_email,_phone,_child_ids); $$;
+REVOKE ALL ON FUNCTION public.save_family_secure(text,text,text,uuid[],uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.save_family_secure(text,text,text,uuid[],uuid) TO authenticated,service_role;

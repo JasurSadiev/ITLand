@@ -1,0 +1,111 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796043427847,
+      "tag": "0000_create_itland_school_management_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796043461596,
+      "tag": "0001_add_secure_lesson_completion_workflow",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796043762295,
+      "tag": "0002_keep_lesson_drafts_private_until_published",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796043801089,
+      "tag": "0003_enable_live_teacher_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796102147758,
+      "tag": "0004_save_family_atomically",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796102257269,
+      "tag": "0005_allow_new_family_without_parent_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796206256292,
+      "tag": "0006_finish_secure_school_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796206910063,
+      "tag": "0007_correct_student_submission_role_check",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796285321958,
+      "tag": "0008_add_secure_family_invitations",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796367629164,
+      "tag": "0009_enable_school_job_scheduler",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796367685663,
+      "tag": "0010_recurrence_and_reminder_workflows",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796367901219,
+      "tag": "0011_recurrence_nullable_input_wrapper",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796464275044,
+      "tag": "0012_restrict_teacher_availability_reads",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796486251458,
+      "tag": "0013_add_private_messaging_and_telegram",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796635670204,
+      "tag": "0014_harden_private_chat_reads_and_telegram_dispatch",
+      "breakpoints": true
+    }
+  ]
+}
