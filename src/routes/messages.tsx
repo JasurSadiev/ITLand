@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/components/workspace";
 import { supabase } from "@/integrations/supabase/client";
 import { conversationQueryKey, useConversations } from "@/hooks/use-conversations";
-import { conversationTitle, messageBodySchema, type ChatMessage, type ConversationSummary } from "@/lib/messaging";
+import { conversationTitle, messageBodySchema, type ChatMessage } from "@/lib/messaging";
 import { listConversationMessages, markConversationRead, sendChatMessage } from "@/lib/messaging.functions";
 
 export const Route = createFileRoute("/messages")({
@@ -32,8 +32,6 @@ function MessagesPage() {
   const search = Route.useSearch();
   const conversationsQuery = useConversations();
   const queryClient = useQueryClient();
-  const [demoConversations, setDemoConversations] = useState<ConversationSummary[]>([]);
-  const [demoMessages, setDemoMessages] = useState<Record<string, ChatMessage[]>>({});
   const [selectedId, setSelectedId] = useState("");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
@@ -42,7 +40,7 @@ function MessagesPage() {
   const sendMessage = useServerFn(sendChatMessage);
   const fetchMessages = useServerFn(listConversationMessages);
   const markRead = useServerFn(markConversationRead);
-  const conversations = workspaceLoading ? [] : isDemo ? demoConversations : conversationsQuery.data ?? [];
+  const conversations = workspaceLoading ? [] : conversationsQuery.data ?? [];
   const requestedId = selectedId || search.conversation;
   const active = conversations.find((item) => item.conversation_id === requestedId) ?? conversations[0];
 
@@ -60,25 +58,13 @@ function MessagesPage() {
     refetchInterval: 15000,
     retry: false,
   });
-  const messages: ChatMessage[] = isDemo ? demoMessages[activeId] ?? [] : [...(messageQuery.data?.pages ?? [])].reverse().flat();
+  const messages: ChatMessage[] = [...(messageQuery.data?.pages ?? [])].reverse().flat();
   const latestMessage = messages.at(-1);
 
   useEffect(() => {
     setSelectedId(""); setDrafts({}); pendingSend.current = null;
-    if (!isDemo || workspaceLoading) return;
-    const now = new Date().toISOString();
-    setDemoConversations([
-      { conversation_id: "demo-parent", student_id: "demo-emma", parent_id: "demo-david", kind: "teacher_parent", student_name: "Emma Smith", parent_name: "David Smith", last_message: "Thank you — we’ll practise that tonight.", last_message_at: now, unread_count: 1 },
-      { conversation_id: "demo-student", student_id: "demo-emma", parent_id: null, kind: "teacher_student", student_name: "Emma Smith", parent_name: null, last_message: "I’ve added the new project link.", last_message_at: now, unread_count: 0 },
-    ]);
-    setDemoMessages({
-      "demo-parent": [
-        { message_id: "demo-1", sender_id: "demo-teacher", sender_name: "Alex Morgan", body: "Emma did excellent work on debugging today. A little practice with descriptive variable names will help her next project.", created_at: now },
-        { message_id: "demo-2", sender_id: "demo-parent-user", sender_name: "David Smith", body: "Thank you — we’ll practise that tonight.", created_at: now },
-      ],
-      "demo-student": [{ message_id: "demo-3", sender_id: "demo-student-user", sender_name: "Emma Smith", body: "I’ve added the new project link.", created_at: now }],
-    });
-  }, [isDemo, session?.user.id, workspaceLoading]);
+
+  }, [session?.user.id]);
 
   useEffect(() => {
     if (!session || !activeId) return;
@@ -115,15 +101,9 @@ function MessagesPage() {
     const attempt = pendingSend.current;
     setSending(true);
     try {
-      if (isDemo) {
-        const item = { message_id: attempt.id, sender_id: "demo-teacher", sender_name: "Alex Morgan", body: parsed.data, created_at: new Date().toISOString() };
-        setDemoMessages((current) => ({ ...current, [conversationId]: [...(current[conversationId] ?? []), item] }));
-        setDemoConversations((current) => current.map((item) => item.conversation_id === conversationId ? { ...item, last_message: parsed.data, last_message_at: new Date().toISOString(), unread_count: 0 } : item));
-      } else {
-        await sendMessage({ data: { conversationId, body: parsed.data, messageId: attempt.id } });
-        void queryClient.invalidateQueries({ queryKey: ["private-messages", session?.user.id, conversationId] });
-        void queryClient.invalidateQueries({ queryKey: conversationQueryKey(session?.user.id) });
-      }
+      await sendMessage({ data: { conversationId, body: parsed.data, messageId: attempt.id } });
+      void queryClient.invalidateQueries({ queryKey: ["private-messages", session?.user.id, conversationId] });
+      void queryClient.invalidateQueries({ queryKey: conversationQueryKey(session?.user.id) });
       pendingSend.current = null;
       setDrafts((current) => ({ ...current, [conversationId]: "" }));
     } catch (error) { toast.error(error instanceof Error ? error.message : "Could not send the message"); }
@@ -148,7 +128,7 @@ function MessagesPage() {
             {messageQuery.hasNextPage && !isDemo && <div className="text-center"><Button variant="ghost" size="sm" disabled={messageQuery.isFetchingNextPage} onClick={() => void messageQuery.fetchNextPage()}>{messageQuery.isFetchingNextPage ? "Loading…" : "Earlier messages"}</Button></div>}
             {messageQuery.error && !isDemo && <div role="alert" className="text-center text-sm text-destructive"><p>{messageQuery.error.message}</p><Button variant="outline" size="sm" className="mt-2" onClick={() => void messageQuery.refetch()}>Try again</Button></div>}
             {messages.map((message) => {
-              const own = isDemo ? message.sender_id === "demo-teacher" : message.sender_id === session?.user.id;
+              const own = message.sender_id === session?.user.id;
               return <article key={message.message_id} className={`flex ${own ? "justify-end" : "justify-start"}`}><div className={`max-w-[88%] rounded-lg px-4 py-3 sm:max-w-[75%] ${own ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"}`}><div className={`mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-semibold ${own ? "text-primary-foreground/70" : "text-muted-foreground"}`}><span>{own ? "You" : message.sender_name}</span><time dateTime={message.created_at}>{new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(message.created_at))}</time></div><p className="whitespace-pre-wrap break-words text-sm leading-relaxed [overflow-wrap:anywhere]">{message.body}</p></div></article>;
             })}
             {messages.length === 0 && !messageQuery.error && <div className="grid h-full min-h-28 place-items-center text-center"><div><MessageSquareText className="mx-auto size-8 text-muted-foreground" /><p className="mt-3 text-sm font-semibold">{!isDemo && messageQuery.isFetching ? "Loading messages…" : "No messages yet"}</p></div></div>}

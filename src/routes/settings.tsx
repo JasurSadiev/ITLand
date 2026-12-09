@@ -16,11 +16,11 @@ export const Route = createFileRoute("/settings")({ head: () => ({ meta: [{ titl
 
 type Interval = { start: string; end: string };
 const dayNames = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
-const defaults: Interval[][] = [[{start:"14:00",end:"20:00"}],[{start:"10:00",end:"13:00"},{start:"15:00",end:"19:00"}],[{start:"14:00",end:"20:00"}],[],[{start:"12:00",end:"18:00"}],[{start:"10:00",end:"15:00"}],[]];
+const emptyHours = (): Interval[][] => dayNames.map(() => []);
 
 function SettingsPage() {
   const { isDemo, session } = useWorkspace();
-  const [hours, setHours] = useState(defaults);
+  const [hours, setHours] = useState<Interval[][]>(emptyHours);
   const [timezone, setTimezone] = useState("UTC");
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(isDemo);
@@ -28,7 +28,7 @@ function SettingsPage() {
   const [blockOpen, setBlockOpen] = useState(false);
   const [blockForm, setBlockForm] = useState({ start: "", end: "", reason: "Unavailable" });
   useEffect(() => {
-    if (isDemo) { setHours(defaults); setLoaded(true); return; }
+    if (isDemo) { setHours(emptyHours()); setLoaded(true); return; }
     setLoaded(false);
     void Promise.all([supabase.from("teacher_working_hours").select("*"), supabase.from("teacher_blocked_periods").select("id, start_at, end_at, reason").order("start_at")]).then(([working, periods]) => {
       if (working.error || periods.error) { toast.error(working.error?.message ?? periods.error?.message ?? "Could not load availability"); return; }

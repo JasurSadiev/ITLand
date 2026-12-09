@@ -20,8 +20,8 @@ export const Route = createFileRoute("/")({
 });
 
 function Dashboard() {
-  const { students, courses, lessons, session, isDemo, balances, reports, homework } = useWorkspace();
-  const name = (session?.user.user_metadata?.["full_name"] as string | undefined)?.split(" ")[0] ?? "Alex";
+  const { students, courses, lessons, session, balances, reports, homework } = useWorkspace();
+  const name = (session?.user.user_metadata?.["full_name"] as string | undefined)?.split(" ")[0] || "there";
   const active = students.filter((student) => student.active);
   const upcoming = lessons.filter((lesson) => lesson.status === "upcoming").sort((a, b) => a.scheduled_start_at.localeCompare(b.scheduled_start_at));
   const conducted = lessons.filter((lesson) => lesson.status === "conducted");
@@ -38,7 +38,7 @@ function Dashboard() {
   const checkIn = checkInStudent ? reportCycles(lessons, checkInStudent.id).find((cycle) => !reports.some((report) => report.student_id === checkInStudent.id && report.cycle_number === cycle.cycle && report.published_at)) : undefined;
   const checkInCompleted = checkIn?.lessons.length ?? 0;
   const stats = [
-    { label: "Active students", value: active.length, detail: isDemo ? "+2 this month" : `${active.filter((student) => student.enrollment_date.startsWith(month)).length} enrolled this month`, icon: GraduationCap, tone: "bg-accent text-accent-foreground" },
+    { label: "Active students", value: active.length, detail: `${active.filter((student) => student.enrollment_date.startsWith(month)).length} enrolled this month`, icon: GraduationCap, tone: "bg-accent text-accent-foreground" },
     { label: "Upcoming lessons", value: upcoming.length, detail: "Across your students", icon: CalendarDays, tone: "bg-info text-info-foreground" },
     { label: "Conducted this month", value: conducted.filter((lesson) => lesson.scheduled_start_at.startsWith(month)).length, detail: `${conducted.length} conducted in total`, icon: TrendingUp, tone: "bg-success text-success-foreground" },
     { label: "Needs attention", value: pending.length + due.length + lowBalances.length + waiting.length, detail: "Reports & balances", icon: CircleAlert, tone: "bg-warning text-warning-foreground" },
@@ -70,11 +70,11 @@ function Dashboard() {
 
       <section className="rounded-2xl bg-forest p-5 text-forest-foreground shadow-soft md:p-6">
         <div className="flex items-start justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-forest-foreground/50">Parent reporting</p><h2 className="mt-2 font-display text-lg font-bold">Five-lesson check-in</h2></div><span className="grid size-9 place-items-center rounded-xl bg-forest-foreground/10 text-lime"><FileText className="size-4" /></span></div>
-        <div className="mt-6 rounded-xl bg-forest-foreground/[0.07] p-4">
+        {checkInStudent ? <div className="mt-6 rounded-xl bg-forest-foreground/[0.07] p-4">
           <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-full bg-lime text-xs font-extrabold text-lime-foreground">{initials(checkInStudent?.full_name ?? "S")}</span><div><p className="text-sm font-semibold">{checkInStudent?.full_name ?? "No active students"}</p><p className="mt-0.5 text-[11px] text-forest-foreground/50">Cycle {checkIn?.cycle ?? 1}</p></div></div>
           <div className="mt-5 flex gap-1.5">{[1,2,3,4,5].map((item) => <span key={item} className={`h-1.5 flex-1 rounded-full ${item <= checkInCompleted ? "bg-lime" : "bg-forest-foreground/15"}`} />)}</div>
           <p className="mt-3 text-xs text-forest-foreground/65"><span className="font-bold text-forest-foreground">{checkInCompleted} of 5 lessons</span> completed</p><p className="mt-1 text-[11px] text-forest-foreground/45">{checkInCompleted === 5 ? "Report ready to prepare" : `Report due after ${5 - checkInCompleted} more lessons`}</p>
-        </div>
+        </div> : <p className="mt-6 text-sm text-forest-foreground/65">No active students yet.</p>}
         <Link to="/progress" className="mt-5 flex items-center justify-between rounded-xl border border-forest-foreground/10 px-4 py-3 text-xs font-semibold hover:bg-forest-foreground/[0.05]"><span>Open progress reports</span><ArrowRight className="size-4 text-lime" /></Link>
       </section>
     </div>

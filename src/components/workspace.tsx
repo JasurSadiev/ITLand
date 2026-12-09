@@ -1,8 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import { balances as demoBalances, demoCourses, demoLessons, demoParents, demoStudents, type Course, type Lesson, type Student } from "@/lib/demo-data";
-import { courseProgress as demoProgress } from "@/lib/demo-data";
+import type { Course, Lesson, Student } from "@/lib/demo-data";
 import type { Database } from "@/integrations/supabase/types";
 type Row<T extends keyof Database["public"]["Tables"]> = Database["public"]["Tables"][T]["Row"];
 
@@ -14,6 +13,7 @@ type WorkspaceValue = {
   role: Role;
   loading: boolean;
   isDemo: boolean;
+  dataUserId: string | null;
   error: string | null;
   students: Student[];
   courses: Course[];
@@ -23,6 +23,7 @@ type WorkspaceValue = {
   courseProgress: Record<string, number>;
   homework: Row<"homework">[];
   reports: Row<"parent_progress_reports">[];
+  lessonReports: Row<"lesson_reports">[];
   attendance: Row<"attendance_records">[];
   payments: Row<"payments">[];
   packages: Row<"lesson_packages">[];
@@ -44,14 +45,17 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<Role>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [students, setStudents] = useState<Student[]>(demoStudents);
-  const [courses, setCourses] = useState<Course[]>(demoCourses);
-  const [lessons, setLessons] = useState<Lesson[]>(demoLessons);
-  const [parents, setParents] = useState<ParentRecord[]>(demoParents);
-  const [balances, setBalances] = useState<Record<string, number>>(demoBalances);
-  const [courseProgress, setCourseProgress] = useState<Record<string, number>>(demoProgress);
+  const [dataUserId, setDataUserId] = useState<string | null>(null);
+  const refreshVersion = useRef(0);
+  const [students, setStudents] = useState<Student[]>([]);
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [parents, setParents] = useState<ParentRecord[]>([]);
+  const [balances, setBalances] = useState<Record<string, number>>({});
+  const [courseProgress, setCourseProgress] = useState<Record<string, number>>({});
   const [homework, setHomework] = useState<Row<"homework">[]>([]);
   const [reports, setReports] = useState<Row<"parent_progress_reports">[]>([]);
+  const [lessonReports, setLessonReports] = useState<Row<"lesson_reports">[]>([]);
   const [attendance, setAttendance] = useState<Row<"attendance_records">[]>([]);
   const [payments, setPayments] = useState<Row<"payments">[]>([]);
   const [packages, setPackages] = useState<Row<"lesson_packages">[]>([]);
@@ -61,13 +65,17 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [scheduleSlots, setScheduleSlots] = useState<Row<"recurring_schedule_slots">[]>([]);
 
   const refresh = useCallback(async () => {
-    const { data: { session: current } } = await supabase.auth.getSession();
+    const version = ++refreshVersion.current;
+    try {
+    const { data: { session: current }, error: authError } = await supabase.auth.getSession();
+    if (authError) throw authError;
+    if (version !== refreshVersion.current) return;
     setSession(current);
     if (!current) {
-      setRole(null); setError(null); setStudents(demoStudents); setCourses(demoCourses); setLessons(demoLessons); setParents(demoParents); setBalances(demoBalances); setCourseProgress(demoProgress); setHomework([]); setReports([]); setAttendance([]); setPayments([]); setPackages([]); setSubmissions([]); setEnrollments([]); setSchedules([]); setScheduleSlots([]); setLoading(false); return;
+      setRole(null); setDataUserId(null); setError(null); setStudents([]); setCourses([]); setLessons([]); setParents([]); setBalances({}); setCourseProgress({}); setHomework([]); setReports([]); setLessonReports([]); setAttendance([]); setPayments([]); setPackages([]); setSubmissions([]); setEnrollments([]); setSchedules([]); setScheduleSlots([]); setLoading(false); return;
     }
     setLoading(true); setError(null);
-    const [rolesResult, studentsResult, coursesResult, lessonsResult, parentsResult, relationshipsResult, packagesResult, transactionsResult, enrollmentsResult, homeworkResult, reportsResult, attendanceResult, paymentsResult, submissionsResult, schedulesResult, slotsResult] = await Promise.all([
+    const [rolesResult, studentsResult, coursesResult, lessonsResult, parentsResult, relationshipsResult, packagesResult, transactionsResult, enrollmentsResult, homeworkResult, reportsResult, lessonReportsResult, attendanceResult, paymentsResult, submissionsResult, schedulesResult, slotsResult] = await Promise.all([
       supabase.from("user_roles").select("role").eq("user_id", current.user.id),
       supabase.from("students").select("id, profile_id, full_name, email, phone, date_of_birth, timezone, preferred_language, enrollment_date, active, avatar_url, internal_notes").order("full_name"),
       supabase.from("courses").select("id, name, description, category, difficulty_level, estimated_hours, active, color").order("name"),
@@ -79,14 +87,16 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       supabase.from("student_enrollments").select("*"),
       supabase.from("homework").select("*").order("due_at"),
       supabase.from("parent_progress_reports").select("*").order("cycle_number", { ascending: false }),
+      supabase.from("lesson_reports").select("*").order("updated_at", { ascending: false }),
       supabase.from("attendance_records").select("*"),
       supabase.from("payments").select("*").order("payment_date", { ascending: false }),
       supabase.from("homework_submissions").select("*").order("submitted_at", { ascending: false }),
       supabase.from("recurring_schedules").select("*").order("created_at"),
       supabase.from("recurring_schedule_slots").select("*"),
     ]);
-    const failure = [rolesResult, studentsResult, coursesResult, lessonsResult, parentsResult, relationshipsResult, packagesResult, transactionsResult, enrollmentsResult, homeworkResult, reportsResult, attendanceResult, paymentsResult, submissionsResult, schedulesResult, slotsResult].find((result) => result.error);
-    if (failure?.error) setError(failure.error.message);
+    if (version !== refreshVersion.current) return;
+    const failure = [rolesResult, studentsResult, coursesResult, lessonsResult, parentsResult, relationshipsResult, packagesResult, transactionsResult, enrollmentsResult, homeworkResult, reportsResult, lessonReportsResult, attendanceResult, paymentsResult, submissionsResult, schedulesResult, slotsResult].find((result) => result.error);
+    if (failure?.error) { setError(failure.error.message); setDataUserId(current.user.id); setLoading(false); return; }
     const roles = (rolesResult.data ?? []).map((row) => row.role);
     setRole(roles.includes("admin") ? "admin" : roles.includes("parent") ? "parent" : roles.includes("student") ? "student" : null);
     const nextStudents = (studentsResult.data ?? []) as Student[];
@@ -95,24 +105,33 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     const studentByPackage = new Map((packagesResult.data ?? []).map((item) => [item.id, item.student_id]));
     const nextBalances: Record<string, number> = {};
     (transactionsResult.data ?? []).forEach((transaction) => { const studentId = studentByPackage.get(transaction.package_id); if (studentId) nextBalances[studentId] = (nextBalances[studentId] ?? 0) + transaction.amount; });
-    setBalances(nextBalances); setLoading(false);
+    setBalances(nextBalances);
     const progress: Record<string, number> = {};
     const counts: Record<string, number> = {};
     for (const enrollment of enrollmentsResult.data ?? []) { progress[enrollment.student_id] = (progress[enrollment.student_id] ?? 0) + enrollment.progress_percent; counts[enrollment.student_id] = (counts[enrollment.student_id] ?? 0) + 1; }
     for (const id of Object.keys(progress)) progress[id] = Math.round((progress[id] ?? 0) / (counts[id] ?? 1));
-    setCourseProgress(progress); setHomework(homeworkResult.data ?? []); setReports(reportsResult.data ?? []); setAttendance(attendanceResult.data ?? []);
+    setCourseProgress(progress); setHomework(homeworkResult.data ?? []); setReports(reportsResult.data ?? []); setLessonReports(lessonReportsResult.data ?? []); setAttendance(attendanceResult.data ?? []);
     setPayments(paymentsResult.data ?? []); setPackages(packagesResult.data ?? []); setSubmissions(submissionsResult.data ?? []); setEnrollments(enrollmentsResult.data ?? []); setSchedules(schedulesResult.data ?? []); setScheduleSlots(slotsResult.data ?? []);
+    setDataUserId(current.user.id); setLoading(false);
+    } catch (failure) {
+      if (version !== refreshVersion.current) return;
+      setError(failure instanceof Error ? failure.message : "Could not load your workspace");
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
     void refresh();
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      refreshVersion.current++;
+      setSession(nextSession);
+      if (event === "SIGNED_OUT") { setDataUserId(null); setRole(null); }
       setTimeout(() => { void refresh(); }, 0);
     });
     return () => subscription.unsubscribe();
   }, [refresh]);
-  const value = useMemo<WorkspaceValue>(() => ({ session, role, loading, isDemo: !session, error, students, courses, lessons, parents, balances, courseProgress, homework, reports, attendance, payments, packages, submissions, enrollments, schedules, scheduleSlots, setStudents, setCourses, setLessons, refresh, signOut: async () => { await supabase.auth.signOut(); await refresh(); } }), [session, role, loading, error, students, courses, lessons, parents, balances, courseProgress, homework, reports, attendance, payments, packages, submissions, enrollments, schedules, scheduleSlots, refresh]);
+  const value = useMemo<WorkspaceValue>(() => ({ session, role, loading, isDemo: !session, dataUserId, error, students, courses, lessons, parents, balances, courseProgress, homework, reports, lessonReports, attendance, payments, packages, submissions, enrollments, schedules, scheduleSlots, setStudents, setCourses, setLessons, refresh, signOut: async () => { await supabase.auth.signOut(); await refresh(); } }), [session, role, loading, dataUserId, error, students, courses, lessons, parents, balances, courseProgress, homework, reports, lessonReports, attendance, payments, packages, submissions, enrollments, schedules, scheduleSlots, refresh]);
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }
 

@@ -11,21 +11,20 @@ import { ReminderPreferences } from "@/components/reminder-preferences";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 type Notice = { id: string; title: string; message: string; read_at: string | null; created_at: string; type?: string; conversation_id?: string | null };
-const previewNotice: Notice = { id: "preview", title: "Your school day at a glance", message: "Two parent reports and two low balances need your attention.", read_at: null, created_at: new Date().toISOString() };
 
 export function NotificationBell() {
-  const { session, isDemo, role } = useWorkspace();
+  const { session, role } = useWorkspace();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [preferencesOpen,setPreferencesOpen] = useState(false);
-  const [notices, setNotices] = useState<Notice[]>([previewNotice]);
+  const [notices, setNotices] = useState<Notice[]>([]);
   const load = async () => {
     if (!session) return;
     const { data } = await supabase.from("notifications").select("id, title, message, read_at, created_at, type, conversation_id").eq("user_id", session.user.id).order("created_at", { ascending: false }).limit(12);
     if (data) setNotices(data);
   };
   useEffect(() => {
-    if (!session) { setNotices([previewNotice]); return; }
+    if (!session) { setNotices([]); return; }
     setNotices([]);
     void load();
     const timer=setInterval(()=>void load(),60000);

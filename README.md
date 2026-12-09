@@ -52,4 +52,6 @@ The database trigger requests immediate delivery, and `vercel.json` defines a da
 
 ## Private messaging
 
-Teachers communicate in separate student-specific teacher–parent and teacher–student conversations. Family accounts must be linked to the relevant record. The database checks access on reads and sends; signed-out data is only a temporary demo. The existing history RPC paginates by timestamp only, so messages sharing a timestamp at a page boundary could be omitted. Fixing that requires a database schema/RPC change, which has not been made here.
+Teachers communicate in separate student-specific teacher–parent and teacher–student conversations. Family accounts must be linked to the relevant record. The database checks access on reads and sends; signed-out visitors are prompted to sign in; school records are loaded from Supabase. The existing history RPC paginates by timestamp only, so messages sharing a timestamp at a page boundary could be omitted. Fixing that requires a database schema/RPC change, which has not been made here.
+
+For a new empty database, `setup/itland-install.sql` intentionally omits the original foundation migration’s sample school records and working hours. It must never be rerun against an installed project. The original managed migrations remain unchanged and their foundation migration still contains sample seeds, so do not replay them on the installed database.

@@ -7,32 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useWorkspace } from "@/components/workspace";
 import { cancelLesson, getAvailableSlots, rescheduleLesson } from "@/lib/lesson.functions";
-import { canParentChangeLesson, lessonsOverlap } from "@/lib/scheduling";
+import { canParentChangeLesson } from "@/lib/scheduling";
 import type { Lesson } from "@/lib/demo-data";
 
 type Slot = { startAt: string; endAt: string };
 const fmt = (value: string) => new Intl.DateTimeFormat("en", { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
 
-function demoSlots(lesson: Lesson, lessons: Lesson[]): Slot[] {
-  const duration = new Date(lesson.scheduled_end_at).getTime() - new Date(lesson.scheduled_start_at).getTime();
-  const slots: Slot[] = [];
-  for (let day = 2; day <= 10 && slots.length < 8; day++) {
-    for (const hour of [10, 12, 14, 16, 18]) {
-      const start = new Date();
-      start.setUTCDate(start.getUTCDate() + day);
-      start.setUTCHours(hour, 0, 0, 0);
-      if (start.getUTCDay() === 0 || start.getUTCDay() === 4) continue;
-      const end = new Date(start.getTime() + duration);
-      if (lessons.some((other) => other.id !== lesson.id && other.status === "upcoming" && lessonsOverlap({ startAt: start, endAt: end }, { startAt: other.scheduled_start_at, endAt: other.scheduled_end_at }))) continue;
-      slots.push({ startAt: start.toISOString(), endAt: end.toISOString() });
-      if (slots.length >= 8) break;
-    }
-  }
-  return slots;
-}
-
 export function LessonChangeDialogs({ lesson, mode, open, onOpenChange, allowOverride = false }: { lesson: Lesson | null; mode: "cancel" | "reschedule"; open: boolean; onOpenChange: (open: boolean) => void; allowOverride?: boolean }) {
-  const { isDemo, lessons, setLessons, refresh } = useWorkspace();
+  const { refresh } = useWorkspace();
   const cancelFn = useServerFn(cancelLesson);
   const rescheduleFn = useServerFn(rescheduleLesson);
   const slotsFn = useServerFn(getAvailableSlots);
@@ -50,13 +32,8 @@ export function LessonChangeDialogs({ lesson, mode, open, onOpenChange, allowOve
     setSelected(null);
     if (mode !== "reschedule") return;
     setLoading(true);
-    if (isDemo) {
-      setSlots(demoSlots(lesson, lessons));
-      setLoading(false);
-    } else {
-      void slotsFn({ data: { lessonId: lesson.id, days: 14 } }).then(setSlots).catch((error: Error) => toast.error(error.message)).finally(() => setLoading(false));
-    }
-  }, [open, lesson?.id, mode, isDemo]); // eslint-disable-line react-hooks/exhaustive-deps
+    void slotsFn({ data: { lessonId: lesson.id, days: 14 } }).then(setSlots).catch((error: Error) => toast.error(error.message)).finally(() => setLoading(false));
+  }, [open, lesson?.id, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const selectedSlot = useMemo(() => slots.find((slot) => slot.startAt === selected), [slots, selected]);
   if (!lesson) return null;
@@ -65,15 +42,12 @@ export function LessonChangeDialogs({ lesson, mode, open, onOpenChange, allowOve
     setLoading(true);
     try {
       if (mode === "cancel") {
-        if (!isDemo) await cancelFn({ data: { lessonId: lesson.id, note: note || undefined } });
-        setLessons((current) => current.map((item) => item.id === lesson.id ? { ...item, status: "cancelled" as const, changed_by_role: allowOverride ? "admin" as const : "parent" as const, notes: note } : item));
+        await cancelFn({ data: { lessonId: lesson.id, note: note || undefined } });
       } else {
         if (!selectedSlot) return;
-        if (!isDemo) await rescheduleFn({ data: { lessonId: lesson.id, newStartAt: selectedSlot.startAt, note: note || undefined } });
-        const replacement: Lesson = { ...lesson, id: isDemo ? `${lesson.id}-replacement` : crypto.randomUUID(), scheduled_start_at: selectedSlot.startAt, scheduled_end_at: selectedSlot.endAt, status: "upcoming", changed_by_role: allowOverride ? "admin" : "parent" };
-        setLessons((current) => [...current.map((item) => item.id === lesson.id ? { ...item, status: "rescheduled" as const, changed_by_role: allowOverride ? "admin" as const : "parent" as const } : item), replacement]);
+        await rescheduleFn({ data: { lessonId: lesson.id, newStartAt: selectedSlot.startAt, note: note || undefined } });
       }
-      if (!isDemo) await refresh();
+      await refresh();
       setSuccess(true);
       toast.success(mode === "cancel" ? "Lesson cancelled and history updated" : "Lesson rescheduled and teacher notified");
     } catch (error) {
@@ -100,7 +74,7 @@ export function LessonChangeDialogs({ lesson, mode, open, onOpenChange, allowOve
           {allowed && <label className="block"><span className="mb-2 block text-sm font-semibold">Note {mode === "cancel" ? "for your teacher" : "(optional)"}</span><Textarea value={note} onChange={(event) => setNote(event.target.value)} maxLength={1000} placeholder={mode === "cancel" ? "Share a reason if you’d like…" : "Anything your teacher should know…"} rows={3} /></label>}
           <div className="rounded-xl bg-muted px-4 py-3 text-xs leading-relaxed text-muted-foreground">The original lesson and this change stay in lesson history. {mode === "cancel" ? "Cancelled lessons do not use package balance." : "Availability will be checked again before booking."}</div>
           <DialogFooter><Button variant="outline" onClick={() => onOpenChange(false)}>Keep lesson</Button><Button variant={mode === "cancel" ? "destructive" : "default"} disabled={!allowed || loading || (mode === "reschedule" && !selectedSlot)} onClick={() => void confirm()}>{loading ? "Please wait…" : mode === "cancel" ? "Confirm cancellation" : "Confirm new time"}</Button></DialogFooter>
-        </> : <div className="py-5 text-center"><span className="mx-auto grid size-14 place-items-center rounded-full bg-success text-success-foreground"><Check className="size-7" /></span><DialogTitle className="mt-5 text-xl">Lesson {mode === "cancel" ? "cancelled" : "rescheduled"}</DialogTitle><DialogDescription className="mx-auto mt-2 max-w-sm">The lesson history is up to date{isDemo ? " in this preview." : " and your teacher has been notified."}</DialogDescription>{mode === "reschedule" && selectedSlot && <p className="mt-5 rounded-xl bg-accent p-4 text-sm font-semibold text-accent-foreground">{fmt(selectedSlot.startAt)}</p>}<Button className="mt-6" onClick={() => onOpenChange(false)}>Done</Button></div>}
+        </> : <div className="py-5 text-center"><span className="mx-auto grid size-14 place-items-center rounded-full bg-success text-success-foreground"><Check className="size-7" /></span><DialogTitle className="mt-5 text-xl">Lesson {mode === "cancel" ? "cancelled" : "rescheduled"}</DialogTitle><DialogDescription className="mx-auto mt-2 max-w-sm">The lesson history is up to date and your teacher has been notified.</DialogDescription>{mode === "reschedule" && selectedSlot && <p className="mt-5 rounded-xl bg-accent p-4 text-sm font-semibold text-accent-foreground">{fmt(selectedSlot.startAt)}</p>}<Button className="mt-6" onClick={() => onOpenChange(false)}>Done</Button></div>}
       </DialogContent>
     </Dialog>
   );

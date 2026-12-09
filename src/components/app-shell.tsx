@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
-import { BarChart3, Bell, BookOpen, CalendarDays, ChevronRight, CircleDollarSign, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, Menu, MessageSquareText, Plus, Search, Settings, Users, UsersRound, X } from "lucide-react";
+import { BarChart3, Bell, BookOpen, CalendarDays, ChevronRight, CircleDollarSign, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, LogOut, Menu, MessageSquareText, Plus, Search, Settings, Users, UsersRound, X } from "lucide-react";
 import { useWorkspace } from "@/components/workspace";
 import { initials } from "@/lib/demo-data";
 import { Button } from "@/components/ui/button";
@@ -32,8 +32,8 @@ function Brand() {
 
 function Sidebar({ close }: { close?: () => void }) {
   const location = useLocation();
-  const { session, role } = useWorkspace();
-  const name = session?.user.user_metadata?.["full_name"] as string | undefined;
+  const { session, role, signOut } = useWorkspace();
+  const name = (session?.user.user_metadata?.["full_name"] as string | undefined)?.trim() || session?.user.email || "Account";
   return (
     <div className="flex h-full flex-col bg-forest text-forest-foreground">
       <div className="flex h-[76px] items-center justify-between px-6"><Brand />{close && <button onClick={close} className="rounded-md p-1 text-forest-foreground/70 lg:hidden" aria-label="Close navigation"><X className="size-5" /></button>}</div>
@@ -53,9 +53,9 @@ function Sidebar({ close }: { close?: () => void }) {
       </div>
       <div className="mx-5 mb-5 border-t border-forest-foreground/10 pt-4">
         <div className="flex items-center gap-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-lime text-xs font-extrabold text-lime-foreground">{initials(name ?? "Alex Morgan")}</span>
-          <div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">{name ?? "Alex Morgan"}</p><p className="mt-0.5 text-[11px] text-forest-foreground/45">{role === "parent" ? "Parent" : role === "student" ? "Student" : "Teacher & owner"}</p></div>
-          {!session && <Link to="/auth" className="text-[11px] font-semibold text-lime">Sign in</Link>}
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-lime text-xs font-extrabold text-lime-foreground">{initials(name)}</span>
+          <div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">{name}</p><p className="mt-0.5 text-[11px] text-forest-foreground/45">{role === "parent" ? "Parent" : role === "student" ? "Student" : "Teacher & owner"}</p></div>
+          {session ? <button onClick={() => void signOut()} className="text-forest-foreground/70 hover:text-forest-foreground" aria-label="Sign out"><LogOut className="size-4" /></button> : <Link to="/auth" className="text-[11px] font-semibold text-lime">Sign in</Link>}
         </div>
       </div>
     </div>
@@ -64,7 +64,7 @@ function Sidebar({ close }: { close?: () => void }) {
 
 export function AppShell({ children, title, eyebrow, action }: { children: ReactNode; title: string; eyebrow?: string; action?: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { isDemo, session } = useWorkspace();
+  const { session } = useWorkspace();
   return (
     <div className="min-h-screen bg-background">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[232px] lg:block"><Sidebar /></aside>
@@ -74,7 +74,6 @@ export function AppShell({ children, title, eyebrow, action }: { children: React
           <button className="rounded-lg border bg-card p-2 lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open navigation"><Menu className="size-5" /></button>
           <div className="hidden items-center gap-2 text-xs text-muted-foreground md:flex"><span>ITLand</span><ChevronRight className="size-3" /><span className="font-medium text-foreground">{eyebrow ?? title}</span></div>
           <div className="ml-auto flex items-center gap-2 md:gap-3">
-            {isDemo && <span className="hidden rounded-full bg-warning px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-warning-foreground sm:inline-flex">Preview data</span>}
             <MessagesLink />
             <NotificationBell />
             {action}

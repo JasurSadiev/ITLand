@@ -49,7 +49,7 @@ export function CompleteLessonDialog({ lesson, open, onOpenChange }: { lesson: L
   useEffect(() => {
     if (!lesson || !open) return undefined;
     setForm({ topics: "", activities: "", skills: "", performance: "", achievements: "", comments: "", attendance: "present", explanation: "", packageId: "", progress: 50 });
-    if (isDemo) setPackages([{ id: "40000000-0000-4000-8000-000000000001", name: "20-lesson package" }]);
+    if (isDemo) setPackages([]);
     else {
       let active = true;
       void Promise.all([

@@ -1,7 +1,7 @@
--- ITLand fresh-project schema installation (original migrations 0000 through 0014).
+-- ITLand fresh-project schema installation (migrations 0000 through 0014; sample seed inserts omitted).
 -- Run ONLY on the empty ITLand Management Supabase project with public signups disabled.
 -- IMPORTANT: The first newly created account is assigned the admin role.
--- The install has not been tested against your hosted project. If it fails, stop and report the error.
+-- Only use for a new, empty project. Never rerun against an installed project.
 -- This script is transactional and does not populate Supabase's migration history.
 BEGIN;
 DO $$
@@ -632,92 +632,7 @@ GRANT EXECUTE ON FUNCTION public.cancel_lesson_secure(uuid, text) TO authenticat
 GRANT EXECUTE ON FUNCTION public.reschedule_lesson_secure(uuid, timestamptz, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_available_lesson_slots(uuid, integer) TO authenticated;
 
-INSERT INTO public.courses (name, description, category, difficulty_level, learning_objectives, estimated_hours, color) VALUES
-('Python Foundations', 'Build confident problem-solving skills through creative Python projects.', 'Programming', 'Beginner', ARRAY['Write clear Python programs','Solve problems with logic','Build independent projects'], 32, 'emerald'),
-('Scratch Programming', 'Learn coding foundations through stories, games, and animation.', 'Programming', 'Beginner', ARRAY['Understand sequences and loops','Create interactive stories','Design simple games'], 20, 'amber'),
-('Web Development', 'Design and build responsive websites with HTML, CSS, and JavaScript.', 'Web', 'Intermediate', ARRAY['Structure accessible pages','Style responsive layouts','Add interaction with JavaScript'], 40, 'blue'),
-('Roblox Studio', 'Create imaginative Roblox worlds and script game mechanics with Lua.', 'Game development', 'Intermediate', ARRAY['Build 3D worlds','Script game mechanics','Publish a complete game'], 28, 'violet'),
-('Artificial Intelligence', 'Explore machine learning ideas through practical, age-appropriate projects.', 'Technology', 'Advanced', ARRAY['Understand data and models','Train a simple classifier','Evaluate AI responsibly'], 24, 'rose');
-
-INSERT INTO public.teacher_working_hours (weekday, intervals, timezone) VALUES
-(1, '[{"start":"14:00","end":"20:00"}]', 'UTC'),
-(2, '[{"start":"10:00","end":"13:00"},{"start":"15:00","end":"19:00"}]', 'UTC'),
-(3, '[{"start":"14:00","end":"20:00"}]', 'UTC'),
-(4, '[]', 'UTC'),
-(5, '[{"start":"12:00","end":"18:00"}]', 'UTC'),
-(6, '[{"start":"10:00","end":"15:00"}]', 'UTC'),
-(7, '[]', 'UTC');
-
-INSERT INTO public.students (id, full_name, email, timezone, preferred_language, enrollment_date, internal_notes) VALUES
-('10000000-0000-4000-8000-000000000001', 'Emma Smith', 'emma@example.com', 'Europe/London', 'English', current_date - 150, 'Enjoys visual projects and creative challenges.'),
-('10000000-0000-4000-8000-000000000002', 'Noah Williams', 'noah@example.com', 'Europe/London', 'English', current_date - 110, 'Preparing a personal portfolio website.'),
-('10000000-0000-4000-8000-000000000003', 'Sophia Brown', 'sophia@example.com', 'Europe/Berlin', 'English', current_date - 85, 'Strong logical thinking; encourage explaining choices.'),
-('10000000-0000-4000-8000-000000000004', 'Liam Johnson', 'liam@example.com', 'America/New_York', 'English', current_date - 42, 'Interested in multiplayer game design.');
-
-INSERT INTO public.parents (id, full_name, email, preferred_language) VALUES
-('20000000-0000-4000-8000-000000000001', 'David Smith', 'david@example.com', 'English'),
-('20000000-0000-4000-8000-000000000002', 'Olivia Williams', 'olivia@example.com', 'English'),
-('20000000-0000-4000-8000-000000000003', 'James Brown', 'james@example.com', 'English');
-
-INSERT INTO public.parent_student_relationships (parent_id, student_id) VALUES
-('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001'),
-('20000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000002'),
-('20000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000003'),
-('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000004');
-
-INSERT INTO public.student_enrollments (student_id, course_id, progress_percent)
-SELECT s.id, c.id, p.progress FROM (VALUES
-('10000000-0000-4000-8000-000000000001'::uuid, 'Python Foundations', 68),
-('10000000-0000-4000-8000-000000000001'::uuid, 'Web Development', 24),
-('10000000-0000-4000-8000-000000000002'::uuid, 'Web Development', 45),
-('10000000-0000-4000-8000-000000000003'::uuid, 'Scratch Programming', 82),
-('10000000-0000-4000-8000-000000000004'::uuid, 'Roblox Studio', 36)
-) AS p(student_id, course_name, progress)
-JOIN public.students s ON s.id = p.student_id JOIN public.courses c ON c.name = p.course_name;
-
-INSERT INTO public.lessons (id, student_id, course_id, original_start_at, original_end_at, scheduled_start_at, scheduled_end_at, status, meeting_link)
-SELECT l.lesson_id, l.student_id, c.id, l.start_at, l.start_at + interval '60 minutes', l.start_at, l.start_at + interval '60 minutes', l.status, 'https://meet.jit.si/itland-learning'
-FROM (VALUES
-('30000000-0000-4000-8000-000000000001'::uuid, '10000000-0000-4000-8000-000000000001'::uuid, 'Python Foundations', date_trunc('day', now()) + interval '15 hours', 'upcoming'),
-('30000000-0000-4000-8000-000000000002'::uuid, '10000000-0000-4000-8000-000000000002'::uuid, 'Web Development', date_trunc('day', now()) + interval '17 hours', 'upcoming'),
-('30000000-0000-4000-8000-000000000003'::uuid, '10000000-0000-4000-8000-000000000003'::uuid, 'Scratch Programming', date_trunc('day', now()) + interval '1 day 16 hours', 'upcoming'),
-('30000000-0000-4000-8000-000000000004'::uuid, '10000000-0000-4000-8000-000000000004'::uuid, 'Roblox Studio', date_trunc('day', now()) + interval '3 days 14 hours', 'upcoming'),
-('30000000-0000-4000-8000-000000000005'::uuid, '10000000-0000-4000-8000-000000000001'::uuid, 'Python Foundations', now() - interval '2 days', 'conducted'),
-('30000000-0000-4000-8000-000000000006'::uuid, '10000000-0000-4000-8000-000000000002'::uuid, 'Web Development', now() - interval '3 days', 'conducted'),
-('30000000-0000-4000-8000-000000000007'::uuid, '10000000-0000-4000-8000-000000000003'::uuid, 'Scratch Programming', now() - interval '4 days', 'conducted'),
-('30000000-0000-4000-8000-000000000008'::uuid, '10000000-0000-4000-8000-000000000004'::uuid, 'Roblox Studio', now() - interval '5 days', 'cancelled')
-) AS l(lesson_id, student_id, course_name, start_at, status)
-JOIN public.courses c ON c.name = l.course_name;
-
-INSERT INTO public.lesson_packages (id, student_id, name, lessons_purchased, expiration_date, price, currency, payment_status) VALUES
-('40000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', 'Python · 20 lessons', 20, current_date + 120, 600, 'USD', 'paid'),
-('40000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000002', 'Web · 10 lessons', 10, current_date + 60, 350, 'USD', 'paid'),
-('40000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000003', 'Scratch · 20 lessons', 20, current_date + 100, 500, 'USD', 'paid'),
-('40000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000004', 'Roblox · 10 lessons', 10, current_date + 45, 350, 'USD', 'pending');
-
-INSERT INTO public.package_transactions (package_id, amount, explanation) VALUES
-('40000000-0000-4000-8000-000000000001', 20, 'Package purchased'),
-('40000000-0000-4000-8000-000000000001', -17, '17 lessons conducted'),
-('40000000-0000-4000-8000-000000000002', 10, 'Package purchased'),
-('40000000-0000-4000-8000-000000000002', -8, '8 lessons conducted'),
-('40000000-0000-4000-8000-000000000003', 20, 'Package purchased'),
-('40000000-0000-4000-8000-000000000003', -12, '12 lessons conducted'),
-('40000000-0000-4000-8000-000000000004', 10, 'Package purchased'),
-('40000000-0000-4000-8000-000000000004', -4, '4 lessons conducted');
-
-INSERT INTO public.payments (student_id, package_id, amount, currency, payment_method, status) VALUES
-('10000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000001', 600, 'USD', 'Bank transfer', 'paid'),
-('10000000-0000-4000-8000-000000000002', '40000000-0000-4000-8000-000000000002', 350, 'USD', 'Card', 'paid'),
-('10000000-0000-4000-8000-000000000003', '40000000-0000-4000-8000-000000000003', 500, 'USD', 'Bank transfer', 'paid'),
-('10000000-0000-4000-8000-000000000004', '40000000-0000-4000-8000-000000000004', 350, 'USD', 'Bank transfer', 'pending');
-
-INSERT INTO public.parent_progress_reports (student_id, cycle_number, period_start, period_end, conducted_lessons, topics_covered, skills_acquired, strengths, areas_for_improvement, recommendations, next_objectives, status, published_at)
-VALUES ('10000000-0000-4000-8000-000000000001', 1, current_date - 45, current_date - 12, 5, ARRAY['Variables and data types','Loops','Functions','Lists','Debugging'], ARRAY['Decomposition','Algorithmic thinking','Debugging'], 'Emma is curious, persistent, and happily experiments with new ideas.', 'Remembering to name variables descriptively.', 'Continue building small projects and explaining each design choice.', 'Dictionaries and a personal quiz project.', 'sent', now() - interval '10 days');
-
-INSERT INTO public.homework (student_id, lesson_id, title, description, instructions, due_at, status) VALUES
-('10000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000005', 'Build a habit tracker', 'Create a small Python program that tracks a weekly habit.', 'Use lists and functions. Add comments explaining your approach.', now() + interval '2 days', 'assigned'),
-('10000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000006', 'Portfolio hero section', 'Build the opening section of your portfolio.', 'Make it responsive and include a short personal introduction.', now() + interval '1 day', 'in_progress'),
-('10000000-0000-4000-8000-000000000003', '30000000-0000-4000-8000-000000000007', 'Animate a character', 'Add movement and speech to your Scratch character.', 'Use at least one loop and one event.', now() - interval '1 day', 'submitted');
+-- Sample school records and sample working hours from the original foundation are intentionally omitted.
 
 
 -- 0001_add_secure_lesson_completion_workflow.sql
