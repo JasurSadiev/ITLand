@@ -135,7 +135,7 @@ BEGIN
  IF NOT FOUND THEN RETURN; END IF;
  PERFORM public.enqueue_email_reminders();
  IF EXISTS(SELECT 1 FROM public.email_reminder_deliveries d JOIN public.lessons l ON l.id=d.lesson_id AND l.status='upcoming' AND l.scheduled_start_at=d.scheduled_start_at AND l.scheduled_start_at>now() JOIN public.parents p ON p.id=d.parent_id AND p.active JOIN public.students s ON s.id=l.student_id AND s.active JOIN public.parent_student_relationships r ON r.parent_id=p.id AND r.student_id=s.id JOIN public.email_reminder_preferences pref ON pref.parent_id=p.id AND pref.enabled AND pref.consent_email=lower(trim(p.email)) WHERE d.sent_at IS NULL AND d.attempts<20 AND (d.claimed_at IS NULL OR d.claimed_at<now()-interval '3 minutes')) THEN
-   PERFORM net.http_post(cfg.endpoint_url,jsonb_build_object('source','itland'),jsonb_build_object('Content-Type','application/json','Authorization','Bearer '||cfg.dispatch_token),timeout_milliseconds:=120000);
+   PERFORM net.http_post(url:=cfg.endpoint_url,body:=jsonb_build_object('source','itland'),headers:=jsonb_build_object('Content-Type','application/json','Authorization','Bearer '||cfg.dispatch_token),timeout_milliseconds:=120000);
  END IF;
 END $$;
 REVOKE ALL ON FUNCTION public.enqueue_email_reminders(), public.claim_email_reminders(integer), public.email_reminder_still_valid(uuid,uuid,text), public.finish_email_reminder(uuid,uuid,text,text), public.request_email_reminder_dispatch() FROM PUBLIC, anon, authenticated;
