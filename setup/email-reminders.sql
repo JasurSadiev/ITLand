@@ -97,7 +97,8 @@ BEGIN
     JOIN public.parents p ON p.id=d.parent_id AND p.active
     JOIN public.parent_student_relationships r ON r.parent_id=p.id AND r.student_id=s.id
     JOIN public.email_reminder_preferences pref ON pref.parent_id=p.id AND pref.enabled AND pref.consent_email=lower(trim(p.email))
-    WHERE d.sent_at IS NULL AND d.attempts<20 AND (d.claimed_at IS NULL OR d.claimed_at<now()-interval '3 minutes')
+    WHERE EXISTS(SELECT 1 FROM public.email_reminder_dispatch_config WHERE id AND enabled)
+      AND d.sent_at IS NULL AND d.attempts<20 AND (d.claimed_at IS NULL OR d.claimed_at<now()-interval '3 minutes')
     ORDER BY d.due_at,d.id LIMIT LEAST(GREATEST(_limit,1),20) FOR UPDATE OF d SKIP LOCKED
   ), claimed AS (
     UPDATE public.email_reminder_deliveries d SET claimed_at=now(), claim_token=gen_random_uuid(),attempts=d.attempts+1
@@ -117,7 +118,8 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
  JOIN public.parents p ON p.id=d.parent_id AND p.active
  JOIN public.parent_student_relationships r ON r.parent_id=p.id AND r.student_id=s.id
  JOIN public.email_reminder_preferences pref ON pref.parent_id=p.id AND pref.enabled AND pref.consent_email=lower(trim(p.email))
- WHERE d.id=_id AND d.claim_token=_claim_token AND d.sent_at IS NULL AND d.claimed_at>now()-interval '3 minutes' AND lower(trim(p.email))=lower(trim(_recipient)))
+ WHERE EXISTS(SELECT 1 FROM public.email_reminder_dispatch_config WHERE id AND enabled)
+ AND d.id=_id AND d.claim_token=_claim_token AND d.sent_at IS NULL AND d.claimed_at>now()-interval '3 minutes' AND lower(trim(p.email))=lower(trim(_recipient)))
 $$;
 CREATE FUNCTION public.finish_email_reminder(_id uuid,_claim_token uuid,_provider_id text,_error text) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
