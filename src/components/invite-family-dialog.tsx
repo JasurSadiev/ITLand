@@ -26,6 +26,7 @@ export function InviteFamilyDialog({ target, open, onOpenChange, onCreated }: {
   const createInvite = useServerFn(createFamilyInvitation);
   const [email, setEmail] = useState("");
   const [inviteUrl, setInviteUrl] = useState("");
+  const [delivery, setDelivery] = useState<"sent" | "existing" | "failed">("failed");
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -47,8 +48,10 @@ export function InviteFamilyDialog({ target, open, onOpenChange, onCreated }: {
         studentId: target.role === "student" ? target.studentId ?? null : null,
       } });
       setInviteUrl(result.inviteUrl);
+      setDelivery(result.delivery);
       await onCreated();
-      toast.success("Secure invitation link created");
+      if (result.delivery === "failed") toast.error("Link created, but the verification email could not be sent.");
+      else toast.success(result.delivery === "sent" ? "Verification email sent" : "Invitation link created for existing account");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not create invitation");
     } finally {
@@ -68,7 +71,7 @@ export function InviteFamilyDialog({ target, open, onOpenChange, onCreated }: {
 
   return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent>
     <DialogHeader><DialogTitle>{inviteUrl ? "Invitation ready" : `Invite ${target?.role === "student" ? "student" : "parent"}`}</DialogTitle><DialogDescription>
-      {inviteUrl ? `Send this private link to ${target?.name}. It expires in 7 days.` : `Connect ${target?.name ?? "this family member"} to their own ITLand account.`}
+      {inviteUrl ? `Send this private link to ${target?.name}. The private invitation expires in 7 days; verification emails can expire sooner.` : `Connect ${target?.name ?? "this family member"} to their own ITLand account. New users will receive a verification email at the address below.`}
     </DialogDescription></DialogHeader>
     {!inviteUrl ? <div className="space-y-4">
       <div className="rounded-xl bg-muted p-4 text-sm"><p className="font-semibold">{target?.name}</p><p className="mt-1 text-xs text-muted-foreground">{target?.role === "student" ? "Student cabinet access" : "Parent access to connected children"}</p></div>
@@ -76,7 +79,7 @@ export function InviteFamilyDialog({ target, open, onOpenChange, onCreated }: {
       <p className="text-xs leading-relaxed text-muted-foreground">Only this email address can accept the invitation. Creating a new link replaces any unused earlier link.</p>
     </div> : <div className="space-y-4">
       <Label>Private invitation link<div className="mt-2 flex gap-2"><Input aria-label="Invitation link" readOnly value={inviteUrl} onFocus={(event) => event.target.select()} /><Button type="button" variant="outline" size="icon" aria-label="Copy invitation link" onClick={() => void copy()}>{copied ? <Check className="size-4" /> : <Copy className="size-4" />}</Button></div></Label>
-      <div className="rounded-xl bg-info p-4 text-xs leading-relaxed text-info-foreground">Copy this link and send it to <strong>{email}</strong>. Email delivery becomes available after your sender domain is set up.</div>
+      <div className="rounded-xl bg-info p-4 text-xs leading-relaxed text-info-foreground">{delivery === "sent" ? <>A verification email was accepted for <strong>{email}</strong>. They must open the link and enter the verification code in that email to set a password. If it expires, create a new invitation.</> : delivery === "existing" ? <>This email already has an account. Send this link to <strong>{email}</strong>; they should choose Existing account and sign in.</> : <>The email was not sent. Creating another invitation will retry. The link alone cannot create a new account; ask for help if it keeps failing.</>}</div>
     </div>}
     <DialogFooter>{inviteUrl ? <Button onClick={() => onOpenChange(false)}><Check className="size-4" />Done</Button> : <><Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button><Button disabled={busy || !email.trim()} onClick={() => void submit()}>{busy ? <Loader2 className="size-4 animate-spin" /> : <Link2 className="size-4" />}Create invitation link</Button></>}</DialogFooter>
   </DialogContent></Dialog>;

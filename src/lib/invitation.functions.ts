@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -27,6 +26,8 @@ export const createFamilyInvitation = createServerFn({ method: "POST" })
     studentId: z.string().uuid().nullable(),
   }).refine((data) => (data.role === "parent" ? Boolean(data.parentId) && !data.studentId : Boolean(data.studentId) && !data.parentId), "Choose the correct family record"))
   .handler(async ({ data, context }) => {
+    const { publicAppUrl } = await import("@/lib/telegram.server");
+    const origin = publicAppUrl();
     const token = randomInvitationToken();
     const { data: invitationId, error } = await context.supabase.rpc("create_family_invitation_secure", {
       _token_hash: await invitationTokenHash(token),
@@ -36,8 +37,18 @@ export const createFamilyInvitation = createServerFn({ method: "POST" })
       ...(data.role === "student" && data.studentId ? { _student_id: data.studentId } : {}),
     });
     if (error) throw new Error(error.message);
-    const origin = new URL(getRequest().url).origin;
-    return { invitationId, inviteUrl: `${origin}/invite/${token}`, role: data.role };
+    const inviteUrl = `${origin}/invite/${token}`;
+    const apiKey = process.env["RESEND_API_KEY"];
+    if (!apiKey) return { invitationId, inviteUrl, role: data.role, delivery: "failed" as const };
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { deliverFamilyInvitation } = await import("@/lib/invitation-delivery.server");
+      const delivery = await deliverFamilyInvitation(supabaseAdmin.auth.admin, data.email, inviteUrl, apiKey);
+      return { invitationId, inviteUrl, role: data.role, delivery };
+    } catch {
+      // The invitation may already exist; never expose a provider response or a secret URL.
+      return { invitationId, inviteUrl, role: data.role, delivery: "failed" as const };
+    }
   });
 
 export const getFamilyInvitation = createServerFn({ method: "GET" })
@@ -68,4 +79,18 @@ export const acceptFamilyInvitation = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     if (role !== "parent" && role !== "student") throw new Error("Invitation role is invalid");
     return { role, destination: invitationDestination(role) };
+  });
+
+// Called only after the signed-in invitee has set a password. The marker is
+// server-managed and cannot be changed through client user metadata.
+export const completeInvitationPassword = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { INVITATION_PENDING } = await import("@/lib/invitation-delivery.server");
+    const current = await supabaseAdmin.auth.admin.getUserById(context.userId);
+    if (current.error || !current.data.user || !current.data.user.email_confirmed_at) throw new Error("Confirm your email first");
+    if (current.data.user.app_metadata?.[INVITATION_PENDING] !== true) return;
+    const updated = await supabaseAdmin.auth.admin.updateUserById(context.userId, { app_metadata: { ...current.data.user.app_metadata, [INVITATION_PENDING]: false } });
+    if (updated.error) throw new Error("Could not finish account setup. Please try again.");
   });

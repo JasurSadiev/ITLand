@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import type { Session } from "@supabase/supabase-js";
 import { ArrowRight, Check, GraduationCap, Loader2, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { acceptFamilyInvitation, getFamilyInvitation } from "@/lib/invitation.functions";
+import { acceptFamilyInvitation, completeInvitationPassword, getFamilyInvitation } from "@/lib/invitation.functions";
 import { invitationDestination, type FamilyInvitation } from "@/lib/invitations";
 import { useWorkspace } from "@/components/workspace";
 import { Button } from "@/components/ui/button";
@@ -23,18 +23,19 @@ export const Route = createFileRoute("/invite/$token")({
   component: InvitationPage,
 });
 
-function InvitationPage() {
+export function InvitationPage() {
   const { token } = Route.useParams();
   const navigate = useNavigate();
   const { refresh } = useWorkspace();
   const lookupInvitation = useServerFn(getFamilyInvitation);
   const acceptInvitation = useServerFn(acceptFamilyInvitation);
+  const completePassword = useServerFn(completeInvitationPassword);
   const [invitation, setInvitation] = useState<FamilyInvitation | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [mode, setMode] = useState<"signup" | "signin">("signup");
-  const [name, setName] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -45,7 +46,6 @@ function InvitationPage() {
     void Promise.all([lookupInvitation({ data: { token } }), supabase.auth.getSession()]).then(([details, auth]) => {
       if (!active) return;
       setInvitation(details);
-      setName(details?.recipientName ?? "");
       setSession(auth.data.session);
       setLoading(false);
     }).catch((failure) => {
@@ -63,6 +63,7 @@ function InvitationPage() {
       setError(`This invitation is for ${invitation.email}. Sign out and use that email address.`);
       return;
     }
+    if (session.user.app_metadata?.["itland_invitation_password_pending"] === true) return;
     accepting.current = true;
     setBusy(true);
     setError("");
@@ -80,14 +81,17 @@ function InvitationPage() {
     if (!invitation) return;
     setBusy(true); setError(""); setMessage("");
     try {
-      if (mode === "signup") {
-        const { data, error: failure } = await supabase.auth.signUp({
-          email: invitation.email,
-          password,
-          options: { data: { full_name: name }, emailRedirectTo: `${window.location.origin}/invite/${token}` },
-        });
+      if (session?.user.app_metadata?.["itland_invitation_password_pending"] === true) {
+        if (session.user.email?.toLowerCase() !== invitation.email.toLowerCase()) throw new Error(`This invitation is for ${invitation.email}. Sign out and use that email address.`);
+        const { error: failure } = await supabase.auth.updateUser({ password });
         if (failure) throw failure;
-        if (!data.session) setMessage("Check your email and open the confirmation link. You’ll return here to finish connecting your account.");
+        await completePassword();
+        const refreshed = await supabase.auth.refreshSession();
+        if (refreshed.error || !refreshed.data.session) throw new Error("Password saved, but your session could not be refreshed. Please sign in again.");
+        setSession(refreshed.data.session);
+      } else if (mode === "signup") {
+        const { error: failure } = await supabase.auth.verifyOtp({ email: invitation.email, token: code.trim(), type: "email" });
+        if (failure) throw failure;
       } else {
         const { error: failure } = await supabase.auth.signInWithPassword({ email: invitation.email, password });
         if (failure) throw failure;
@@ -105,7 +109,7 @@ function InvitationPage() {
   };
 
   if (loading) return <InvitationFrame><div className="flex justify-center py-16"><Loader2 className="size-7 animate-spin text-primary" /></div></InvitationFrame>;
-  if (!invitation) return <InvitationFrame><InvitationNotice title="This invitation isn’t available" text="Check that you opened the complete link, or ask your teacher for a new invitation." /></InvitationFrame>;
+  if (!invitation) return <InvitationFrame><InvitationNotice title="This invitation isn’t available" text={error || "Check that you opened the complete link, or ask your teacher for a new invitation."} /></InvitationFrame>;
   if (invitation.status !== "pending") {
     const acceptedByMe = invitation.status === "accepted" && session?.user.email?.toLowerCase() === invitation.email.toLowerCase();
     return <InvitationFrame><InvitationNotice
@@ -119,14 +123,23 @@ function InvitationPage() {
     <h1 className="mt-3 font-display text-3xl font-bold tracking-[-0.04em]">Welcome, {invitation.recipientName}</h1>
     <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{invitation.role === "parent" ? "Connect your account to your children’s lessons, progress, reports, and homework." : "Connect your account to your lessons, courses, homework, and teacher feedback."}</p>
     <div className="mt-6 rounded-xl bg-muted p-4 text-sm"><p className="font-semibold">Invited email</p><p className="mt-1 text-muted-foreground">{invitation.email}</p></div>
-    <div className="mt-6 grid grid-cols-2 rounded-xl bg-muted p-1"><button onClick={() => { setMode("signup"); setError(""); setMessage(""); }} className={`rounded-lg py-2 text-xs font-bold ${mode === "signup" ? "bg-card shadow-sm" : "text-muted-foreground"}`}>Create account</button><button onClick={() => { setMode("signin"); setError(""); setMessage(""); }} className={`rounded-lg py-2 text-xs font-bold ${mode === "signin" ? "bg-card shadow-sm" : "text-muted-foreground"}`}>Sign in</button></div>
-    <form className="mt-6 space-y-4" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-      {mode === "signup" && <Label>Full name<Input aria-label="Invited full name" className="mt-2 h-11" required value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" /></Label>}
-      <Label>Password<Input aria-label="Invitation password" className="mt-2 h-11" required minLength={8} type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 8 characters" autoComplete={mode === "signup" ? "new-password" : "current-password"} /></Label>
-      {error && <div className="rounded-xl bg-destructive/10 px-4 py-3 text-xs leading-relaxed text-destructive" role="alert"><p>{error}</p>{session && error.includes("Sign out") && <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => void signOut()}>Sign out</Button>}</div>}
-      {message && <p role="status" className="rounded-xl bg-success px-4 py-3 text-xs font-medium leading-relaxed text-success-foreground">{message}</p>}
-      <Button className="h-11 w-full" disabled={busy}>{busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}{busy && session ? "Connecting your account…" : mode === "signup" ? "Create account & connect" : "Sign in & connect"}</Button>
-    </form>
+    {session?.user.app_metadata?.["itland_invitation_password_pending"] === true && session.user.email?.toLowerCase() === invitation.email.toLowerCase() ? <>
+      <h2 className="mt-6 text-base font-semibold">Choose your password</h2>
+      <p className="mt-2 text-xs text-muted-foreground">Your email is verified. Set a password to finish connecting your account.</p>
+      <form className="mt-4 space-y-4" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+        <Label>New password<Input aria-label="New password" className="mt-2 h-11" required minLength={8} type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" /></Label>
+        {error && <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-xs text-destructive">{error}</p>}
+        <Button className="h-11 w-full" disabled={busy}>{busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}Set password & connect</Button>
+      </form>
+    </> : <>
+      <div className="mt-6 grid grid-cols-2 rounded-xl bg-muted p-1"><button onClick={() => { setMode("signup"); setError(""); setMessage(""); }} className={`rounded-lg py-2 text-xs font-bold ${mode === "signup" ? "bg-card shadow-sm" : "text-muted-foreground"}`}>New account</button><button onClick={() => { setMode("signin"); setError(""); setMessage(""); }} className={`rounded-lg py-2 text-xs font-bold ${mode === "signin" ? "bg-card shadow-sm" : "text-muted-foreground"}`}>Existing account</button></div>
+      {mode === "signup" && !session ? <form className="mt-6 space-y-4" onSubmit={(event) => { event.preventDefault(); void submit(); }}><div className="rounded-xl bg-muted p-4 text-sm leading-relaxed"><p className="font-semibold">Check your email</p><p className="mt-2 text-xs text-muted-foreground">Enter the verification code from your ITLand invitation email. If it has expired or did not arrive, ask your teacher to send a new invitation.</p></div><Label>Verification code<Input aria-label="Verification code" className="mt-2 h-11" required inputMode="numeric" autoComplete="one-time-code" value={code} onChange={event => setCode(event.target.value)} /></Label><Button className="h-11 w-full" disabled={busy}>{busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}Verify email</Button></form> : <form className="mt-6 space-y-4" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+        {!session && <Label>Password<Input aria-label="Invitation password" className="mt-2 h-11" required minLength={8} type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" /></Label>}
+        {!session && <Button className="h-11 w-full" disabled={busy}>{busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}Sign in & connect</Button>}
+      </form>}
+      {error && <div className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-xs leading-relaxed text-destructive" role="alert"><p>{error}</p>{session && <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => void signOut()}>Sign out</Button>}</div>}
+      {message && <p role="status" className="mt-4 rounded-xl bg-success px-4 py-3 text-xs font-medium text-success-foreground">{message}</p>}
+    </>}
     <p className="mt-6 flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />This link works once and only for the invited email address. It expires on {new Date(invitation.expiresAt).toLocaleDateString()}.</p>
   </InvitationFrame>;
 }
