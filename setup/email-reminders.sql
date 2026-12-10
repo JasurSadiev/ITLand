@@ -97,7 +97,7 @@ BEGIN
     JOIN public.parents p ON p.id=d.parent_id AND p.active
     JOIN public.parent_student_relationships r ON r.parent_id=p.id AND r.student_id=s.id
     JOIN public.email_reminder_preferences pref ON pref.parent_id=p.id AND pref.enabled AND pref.consent_email=lower(trim(p.email))
-    WHERE EXISTS(SELECT 1 FROM public.email_reminder_dispatch_config WHERE id AND enabled)
+    WHERE EXISTS(SELECT 1 FROM public.email_reminder_dispatch_config cfg WHERE cfg.id AND cfg.enabled)
       AND d.sent_at IS NULL AND d.attempts<20 AND (d.claimed_at IS NULL OR d.claimed_at<now()-interval '3 minutes')
     ORDER BY d.due_at,d.id LIMIT LEAST(GREATEST(_limit,1),20) FOR UPDATE OF d SKIP LOCKED
   ), claimed AS (
