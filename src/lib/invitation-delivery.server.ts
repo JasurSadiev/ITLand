@@ -20,7 +20,8 @@ async function findUser(admin: InviteAdmin, email: string): Promise<User | null>
 }
 
 export async function deliverFamilyInvitation(admin: InviteAdmin, email: string, inviteUrl: string, apiKey: string): Promise<"sent" | "existing"> {
-  const password = randomBytes(48).toString("base64url");
+  // Stay under bcrypt's 72-byte limit while satisfying common password policies.
+  const password = `${randomBytes(42).toString("base64url")}aA1!`;
   const created = await admin.createUser({ email, password, email_confirm: false, app_metadata: { [INVITATION_PENDING]: true } });
   let user: User | null = created.data.user;
   if (created.error) {
