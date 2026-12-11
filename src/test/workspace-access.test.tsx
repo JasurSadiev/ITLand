@@ -33,11 +33,11 @@ describe("Workspace access without demo data", () => {
     expect(screen.queryByText("Private school records")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Go to your workspace" })).toHaveAttribute("href", role === "parent" ? "/parent" : "/student");
   });
-  it.each([["parent", "/parent"], ["parent", "/parent/children"], ["parent", "/parent/schedule"], ["parent", "/parent/lesson-reports"], ["parent", "/parent/progress-reports"], ["parent", "/parent/homework"], ["student", "/student"], ["parent", "/messages"], ["student", "/messages"]] as const)("allows %s to open %s", (role, path) => {
+  it.each([["parent", "/parent"], ["parent", "/parent/children"], ["parent", "/parent/schedule"], ["parent", "/parent/lesson-reports"], ["parent", "/parent/progress-reports"], ["parent", "/parent/homework"], ["parent", "/parent/attendance"], ["student", "/student"], ["parent", "/messages"], ["student", "/messages"]] as const)("allows %s to open %s", (role, path) => {
     workspace.session = { user: { id: "user" } }; workspace.dataUserId = "user"; workspace.role = role;
     page(path); expect(screen.getByText("Private school records")).toBeInTheDocument();
   });
-  it.each([["parent", "/student"], ["student", "/parent"], ["student", "/parent/children"], ["student", "/parent/schedule"], ["student", "/parent/lesson-reports"], ["student", "/parent/progress-reports"], ["student", "/parent/homework"], [null, "/"]] as const)("blocks the wrong or missing role from %s", (role, path) => {
+  it.each([["parent", "/student"], ["student", "/parent"], ["student", "/parent/children"], ["student", "/parent/schedule"], ["student", "/parent/lesson-reports"], ["student", "/parent/progress-reports"], ["student", "/parent/homework"], ["student", "/parent/attendance"], [null, "/"]] as const)("blocks the wrong or missing role from %s", (role, path) => {
     workspace.session = { user: { id: "user" } }; workspace.dataUserId = "user"; workspace.role = role;
     page(path); expect(screen.queryByText("Private school records")).not.toBeInTheDocument();
   });

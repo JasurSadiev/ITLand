@@ -17,6 +17,7 @@ export function FamilyShell({ children, variant, activePage = "Overview" }: { ch
     if (variant === "parent" && item === "Lesson reports") return <a key={item} href="/parent/lesson-reports" aria-current={item === activePage ? "page" : undefined} className={className}>{item}</a>;
     if (variant === "parent" && item === "Progress reports") return <a key={item} href="/parent/progress-reports" aria-current={item === activePage ? "page" : undefined} className={className}>{item}</a>;
     if (variant === "parent" && item === "Homework") return <a key={item} href="/parent/homework" aria-current={item === activePage ? "page" : undefined} className={className}>{item}</a>;
+    if (variant === "parent" && item === "Attendance") return <a key={item} href="/parent/attendance" aria-current={item === activePage ? "page" : undefined} className={className}>{item}</a>;
     return <button key={item} type="button" disabled title="Coming soon" className={`${className} cursor-not-allowed`}>{item}</button>;
   })}</div></div></header><main className="mx-auto max-w-7xl p-4 py-7 md:p-7 lg:py-9">{children}</main><footer className="mx-auto flex max-w-7xl items-center justify-between px-4 pb-8 text-[11px] text-muted-foreground md:px-7"><span>ITLand · Personal online learning</span>{!loading && role === "admin" && <Link to="/" className="flex items-center gap-1.5 hover:text-foreground"><ArrowLeft className="size-3.5" />Teacher workspace</Link>}</footer></div>;
 }

@@ -1,0 +1,33 @@
+import { useState } from "react";
+import { CalendarCheck, ChevronDown, ClipboardCheck, UsersRound } from "lucide-react";
+import { FamilyShell } from "@/components/family-shell";
+import { useWorkspace } from "@/components/workspace";
+import { formatDate, formatTime } from "@/lib/format";
+
+const labels: Record<string, string> = { present: "Present", late: "Late", absent: "Absent", excused_absence: "Excused absence" };
+const styles: Record<string, string> = { present: "bg-success text-success-foreground", late: "bg-warning text-warning-foreground", absent: "bg-muted text-muted-foreground", excused_absence: "bg-secondary text-secondary-foreground" };
+
+export function ParentAttendancePage() {
+  const { students: accessibleStudents, parents, session, role, attendance, lessons, courses } = useWorkspace();
+  const students = role === "parent" ? accessibleStudents.filter((student) => parents.some((parent) => parent.profile_id === session?.user.id && parent.children.some((child) => child.id === student.id))) : accessibleStudents;
+  const [childId, setChildId] = useState("all");
+  const visible = attendance.flatMap((record) => {
+    const student = students.find((item) => item.id === record.student_id);
+    if (!student || (childId !== "all" && student.id !== childId)) return [];
+    const lesson = lessons.find((item) => item.id === record.lesson_id && item.student_id === student.id);
+    const course = lesson ? courses.find((item) => item.id === lesson.course_id) : undefined;
+    return [{ record, student, lesson, course }];
+  }).sort((a, b) => (b.lesson?.scheduled_start_at ?? b.record.created_at).localeCompare(a.lesson?.scheduled_start_at ?? a.record.created_at));
+  const attended = visible.filter(({record}) => record.status === "present" || record.status === "late").length;
+  const absences = visible.filter(({record}) => record.status === "absent" || record.status === "excused_absence").length;
+  const rate = visible.length ? `${Math.round(attended / visible.length * 100)}%` : "—";
+  return <FamilyShell variant="parent" activePage="Attendance">
+    <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end"><div><p className="text-xs font-semibold text-primary">FAMILY CABINET</p><h1 className="mt-2 font-display text-3xl font-bold tracking-[-0.04em]">Attendance</h1><p className="mt-2 text-sm text-muted-foreground">Follow your children’s recorded lesson attendance.</p></div>
+      {students.length > 0 && <label className="relative flex min-w-64 items-center gap-3 rounded-2xl border bg-card p-3 shadow-soft"><span className="grid size-10 place-items-center rounded-full bg-accent text-accent-foreground"><UsersRound className="size-4" /></span><span className="flex-1"><span className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Viewing attendance</span><select aria-label="Viewing attendance" value={childId} onChange={(event) => setChildId(event.target.value)} className="w-full appearance-none bg-transparent pr-5 text-sm font-bold outline-none"><option value="all">All children</option>{students.map((student) => <option key={student.id} value={student.id}>{student.full_name}</option>)}</select></span><ChevronDown className="pointer-events-none absolute right-3 size-4 text-muted-foreground" /></label>}</div>
+    {students.length === 0 ? <section className="mt-7 rounded-2xl border bg-card p-12 text-center shadow-soft"><UsersRound className="mx-auto size-8 text-muted-foreground" /><h2 className="mt-4 font-display text-lg font-bold">No linked children yet</h2><p className="mt-2 text-sm text-muted-foreground">Ask your teacher to connect a student to your account.</p></section> : <>
+      <section className="mt-7 grid gap-4 sm:grid-cols-3" aria-label="Attendance summary"><article className="rounded-2xl border bg-card p-5 shadow-soft"><p className="text-xs font-semibold text-muted-foreground">Attendance rate</p><p className="mt-2 font-display text-3xl font-bold">{rate}</p><p className="mt-1 text-xs text-muted-foreground">Present or late · {attended} of {visible.length} recorded</p></article><article className="rounded-2xl border bg-card p-5 shadow-soft"><p className="text-xs font-semibold text-muted-foreground">Lessons attended</p><p className="mt-2 font-display text-3xl font-bold">{attended}</p><p className="mt-1 text-xs text-muted-foreground">Includes late arrivals</p></article><article className="rounded-2xl border bg-card p-5 shadow-soft"><p className="text-xs font-semibold text-muted-foreground">Absences</p><p className="mt-2 font-display text-3xl font-bold">{absences}</p><p className="mt-1 text-xs text-muted-foreground">Includes excused absences</p></article></section>
+      <section className="mt-6 overflow-hidden rounded-2xl border bg-card shadow-soft"><div className="flex items-center justify-between gap-3 border-b px-5 py-4 md:px-6"><div><h2 className="font-display text-base font-bold">Attendance history</h2><p className="mt-1 text-xs text-muted-foreground">Attendance recorded by your teacher.</p></div><span className="rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">{visible.length} {visible.length === 1 ? "record" : "records"}</span></div>
+        {visible.length === 0 ? <div className="p-12 text-center"><ClipboardCheck className="mx-auto size-8 text-muted-foreground" /><h3 className="mt-4 text-sm font-bold">No attendance records yet</h3><p className="mt-2 text-xs text-muted-foreground">Records will appear here after attendance is marked.</p></div> : <div className="divide-y">{visible.map(({ record, student, lesson, course }) => <article key={record.id} className="p-5 md:px-6"><div className="flex items-start gap-4"><span className="grid size-12 shrink-0 place-items-center rounded-xl bg-secondary text-secondary-foreground"><CalendarCheck className="size-5" /></span><div className="min-w-0 flex-1"><h3 className="break-words text-sm font-bold">{course?.name ?? "Lesson"}</h3><p className="mt-1 text-xs font-semibold text-primary">{student.full_name}</p><p className="mt-1 text-xs text-muted-foreground">{lesson ? `${formatDate(lesson.scheduled_start_at)} · ${formatTime(lesson.scheduled_start_at)}` : `Recorded ${formatDate(record.created_at)} · Lesson details unavailable`}</p>{record.explanation && <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{record.explanation}</p>}</div><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${styles[record.status] ?? "bg-muted text-muted-foreground"}`}>{labels[record.status] ?? record.status.replaceAll("_", " ")}</span></div></article>)}</div>}</section>
+    </>}
+  </FamilyShell>;
+}
