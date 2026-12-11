@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { CalendarDays, CalendarX2, ChevronDown, Clock3, Eye, GraduationCap, LockKeyhole, RotateCcw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import { z } from "zod";
 import { FamilyShell } from "@/components/family-shell";
 import { useWorkspace } from "@/components/workspace";
 import { initials, type Lesson } from "@/lib/demo-data";
@@ -13,12 +14,13 @@ import { FamilyLearning } from "@/components/family-learning";
 import { StatusBadge } from "@/components/status-badge";
 import { StudentLoginManager } from "@/components/student-login-manager";
 
-export const Route = createFileRoute("/parent")({ head: () => ({ meta: [{ title: "Parent Cabinet · ITLand" }, { name: "description", content: "Follow your children’s learning and manage upcoming lessons with clear 24-hour policies." }, { property: "og:title", content: "Parent Cabinet · ITLand" }, { property: "og:description", content: "Schedules, progress, reports, homework, attendance, and balances for your children." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }), component: ParentCabinet });
+export const Route = createFileRoute("/parent")({ validateSearch: z.object({ child: z.string().uuid().optional().catch(undefined) }), head: () => ({ meta: [{ title: "Parent Cabinet · ITLand" }, { name: "description", content: "Follow your children’s learning and manage upcoming lessons with clear 24-hour policies." }, { property: "og:title", content: "Parent Cabinet · ITLand" }, { property: "og:description", content: "Schedules, progress, reports, homework, attendance, and balances for your children." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }), component: ParentCabinet });
 
 function ParentCabinet() {
   const { students, lessons, courses, session, balances, courseProgress, attendance } = useWorkspace();
+  const { child: requestedChild } = Route.useSearch();
   const parentName = ((session?.user.user_metadata?.["full_name"] as string | undefined) ?? "there").split(" ")[0];
-  const [childId, setChildId] = useState(students[0]?.id ?? "");
+  const [childId, setChildId] = useState(requestedChild ?? students[0]?.id ?? "");
   const selectedId = students.some((student) => student.id === childId) ? childId : students[0]?.id ?? "";
   const child = students.find((student) => student.id === selectedId);
   const [selectedLesson, setSelectedLesson] = useState<Lesson | null>(null);
