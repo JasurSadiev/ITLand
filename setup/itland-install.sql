@@ -573,7 +573,9 @@ BEGIN
   END IF;
   IF COALESCE(v_intervals, '[]'::jsonb) = '[]'::jsonb OR NOT EXISTS (
     SELECT 1 FROM jsonb_to_recordset(v_intervals) AS x(start time, "end" time)
-    WHERE v_local::time >= x.start AND (v_local + v_duration)::time <= x."end"
+    WHERE _new_start_at >= ((v_local::date + x.start) AT TIME ZONE v_tz)
+      AND _new_start_at + v_duration <= ((v_local::date + x."end") AT TIME ZONE v_tz)
+      AND ((v_local::date + x.start) AT TIME ZONE v_tz) < ((v_local::date + x."end") AT TIME ZONE v_tz)
   ) THEN RAISE EXCEPTION 'The selected slot is outside the teacher working hours'; END IF;
   IF EXISTS (SELECT 1 FROM public.teacher_blocked_periods b WHERE b.start_at < _new_start_at + v_duration AND b.end_at > _new_start_at) THEN RAISE EXCEPTION 'The selected slot overlaps an unavailable period'; END IF;
   IF EXISTS (SELECT 1 FROM public.lessons l WHERE l.id <> _lesson_id AND l.status IN ('upcoming','pending') AND l.scheduled_start_at < _new_start_at + v_duration AND l.scheduled_end_at > _new_start_at) THEN RAISE EXCEPTION 'This slot has just been booked. Please choose another time'; END IF;
@@ -610,14 +612,18 @@ BEGIN
   ), checked AS (
     SELECT candidate,
       candidate AT TIME ZONE v_tz AS local_candidate,
-      COALESCE((SELECT e.intervals FROM public.teacher_availability_exceptions e WHERE e.exception_date = (candidate AT TIME ZONE v_tz)::date AND NOT e.is_day_off),
-        (SELECT w.intervals FROM public.teacher_working_hours w WHERE w.weekday = extract(isodow FROM candidate AT TIME ZONE v_tz) AND NOT EXISTS (SELECT 1 FROM public.teacher_availability_exceptions e WHERE e.exception_date = (candidate AT TIME ZONE v_tz)::date AND e.is_day_off)), '[]'::jsonb) AS intervals
+      CASE WHEN EXISTS (SELECT 1 FROM public.teacher_availability_exceptions e WHERE e.exception_date = (candidate AT TIME ZONE v_tz)::date)
+        THEN COALESCE((SELECT e.intervals FROM public.teacher_availability_exceptions e WHERE e.exception_date = (candidate AT TIME ZONE v_tz)::date AND NOT e.is_day_off), '[]'::jsonb)
+        ELSE COALESCE((SELECT w.intervals FROM public.teacher_working_hours w WHERE w.weekday = extract(isodow FROM candidate AT TIME ZONE v_tz)), '[]'::jsonb)
+      END AS intervals
     FROM candidates
   )
   SELECT c.candidate, c.candidate + v_duration FROM checked c
   WHERE EXISTS (
     SELECT 1 FROM jsonb_to_recordset(c.intervals) AS x(start time, "end" time)
-    WHERE c.local_candidate::time >= x.start AND (c.local_candidate + v_duration)::time <= x."end"
+    WHERE c.candidate >= ((c.local_candidate::date + x.start) AT TIME ZONE v_tz)
+      AND c.candidate + v_duration <= ((c.local_candidate::date + x."end") AT TIME ZONE v_tz)
+      AND ((c.local_candidate::date + x.start) AT TIME ZONE v_tz) < ((c.local_candidate::date + x."end") AT TIME ZONE v_tz)
   )
   AND NOT EXISTS (SELECT 1 FROM public.teacher_blocked_periods b WHERE b.start_at < c.candidate + v_duration AND b.end_at > c.candidate)
   AND NOT EXISTS (SELECT 1 FROM public.lessons l WHERE l.id <> _lesson_id AND l.status IN ('upcoming','pending') AND l.scheduled_start_at < c.candidate + v_duration AND l.scheduled_end_at > c.candidate)
