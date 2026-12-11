@@ -2,9 +2,9 @@ import { render, screen, cleanup } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WorkspaceAccess } from "@/components/workspace-access";
 
-const workspace = vi.hoisted(() => ({ session: null as null | { user: { id: string } }, dataUserId: null as string | null, loading: false, error: null as string | null, refresh: vi.fn() }));
+const workspace = vi.hoisted(() => ({ session: null as null | { user: { id: string } }, dataUserId: null as string | null, role: null as "admin" | "parent" | "student" | null, loading: false, error: null as string | null, refresh: vi.fn() }));
 vi.mock("@/components/workspace", () => ({ useWorkspace: () => workspace }));
-afterEach(() => { cleanup(); workspace.session = null; workspace.dataUserId = null; workspace.loading = false; workspace.error = null; });
+afterEach(() => { cleanup(); workspace.session = null; workspace.dataUserId = null; workspace.role = null; workspace.loading = false; workspace.error = null; });
 
 const page = (path = "/") => render(<WorkspaceAccess pathname={path}><p>Private school records</p></WorkspaceAccess>);
 describe("Workspace access without demo data", () => {
@@ -24,8 +24,26 @@ describe("Workspace access without demo data", () => {
     expect(screen.queryByText("Private school records")).not.toBeInTheDocument();
   });
   it("shows the real workspace once data is loaded", () => {
-    workspace.session = { user: { id: "user" } }; workspace.dataUserId = "user";
+    workspace.session = { user: { id: "user" } }; workspace.dataUserId = "user"; workspace.role = "admin";
     page(); expect(screen.getByText("Private school records")).toBeInTheDocument();
+  });
+  it.each(["parent", "student"] as const)("blocks %s from teacher pages even when visited directly", (role) => {
+    workspace.session = { user: { id: "user" } }; workspace.dataUserId = "user"; workspace.role = role;
+    page("/students");
+    expect(screen.queryByText("Private school records")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Go to your workspace" })).toHaveAttribute("href", role === "parent" ? "/parent" : "/student");
+  });
+  it.each([["parent", "/parent"], ["student", "/student"], ["parent", "/messages"], ["student", "/messages"]] as const)("allows %s to open %s", (role, path) => {
+    workspace.session = { user: { id: "user" } }; workspace.dataUserId = "user"; workspace.role = role;
+    page(path); expect(screen.getByText("Private school records")).toBeInTheDocument();
+  });
+  it.each([["parent", "/student"], ["student", "/parent"], [null, "/"]] as const)("blocks the wrong or missing role from %s", (role, path) => {
+    workspace.session = { user: { id: "user" } }; workspace.dataUserId = "user"; workspace.role = role;
+    page(path); expect(screen.queryByText("Private school records")).not.toBeInTheDocument();
+  });
+  it("does not render a stale role while refreshing", () => {
+    workspace.session = { user: { id: "user" } }; workspace.dataUserId = "user"; workspace.role = "admin"; workspace.loading = true;
+    page("/"); expect(screen.getByRole("status")).toHaveTextContent("Loading");
   });
   it("shows load failures instead of silently reporting empty data", () => {
     workspace.session = { user: { id: "user" } }; workspace.dataUserId = "user"; workspace.error = "Connection failed";
