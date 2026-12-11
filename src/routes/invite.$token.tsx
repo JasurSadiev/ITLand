@@ -5,6 +5,8 @@ import type { Session } from "@supabase/supabase-js";
 import { ArrowRight, Check, GraduationCap, Loader2, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { acceptFamilyInvitation, completeInvitationPassword, getFamilyInvitation } from "@/lib/invitation.functions";
+import { finishUsernameFamilyInvitation, getUsernameFamilyInvitation, type UsernameInvitation } from "@/lib/username-invitation.functions";
+import { studentAuthEmail, studentPasswordSchema, studentUsernameSchema } from "@/lib/student-username";
 import { invitationDestination, type FamilyInvitation } from "@/lib/invitations";
 import { useWorkspace } from "@/components/workspace";
 import { Button } from "@/components/ui/button";
@@ -20,8 +22,76 @@ export const Route = createFileRoute("/invite/$token")({
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
   ] }),
-  component: InvitationPage,
+  component: InvitationResolver,
 });
+
+function InvitationResolver() {
+  const { token } = Route.useParams();
+  const lookup = useServerFn(getUsernameFamilyInvitation);
+  const [invitation, setInvitation] = useState<UsernameInvitation | null | undefined>(undefined);
+  const [failure, setFailure] = useState("");
+  useEffect(() => {
+    let active = true;
+    void lookup({ data: { token } }).then(value => { if (active) setInvitation(value); }).catch(() => { if (active) setFailure("Could not open this invitation. Please try again."); });
+    return () => { active = false; };
+  }, [lookup, token]);
+  if (failure) return <InvitationFrame><InvitationNotice title="This invitation isn’t available" text={failure} /></InvitationFrame>;
+  if (invitation === undefined) return <InvitationFrame><div className="flex justify-center py-16"><Loader2 className="size-7 animate-spin text-primary" /></div></InvitationFrame>;
+  return invitation ? <UsernameInvitationPage token={token} invitation={invitation} /> : <InvitationPage />;
+}
+
+export function UsernameInvitationPage({ token, invitation }: { token: string; invitation: UsernameInvitation }) {
+  const navigate = useNavigate();
+  const { refresh } = useWorkspace();
+  const finish = useServerFn(finishUsernameFamilyInvitation);
+  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [code, setCode] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [created, setCreated] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void supabase.auth.getSession().then(result => { if (active) setSession(result.data.session); }).catch(() => { if (active) setError("Could not check your current session."); });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => { if (active) setSession(next); });
+    return () => { active = false; subscription.unsubscribe(); };
+  }, []);
+  if (invitation.status !== "pending") return <InvitationFrame><InvitationNotice title={invitation.status === "accepted" ? "Invitation already accepted" : invitation.status === "expired" ? "Invitation expired" : "Invitation replaced"} text={invitation.status === "accepted" ? "This link has already connected an account. Sign in with your username." : "Ask your teacher to create a new invitation."} /><Button className="mt-6 w-full" asChild><Link to="/auth">Go to sign in</Link></Button></InvitationFrame>;
+  const submit = async () => {
+    setError("");
+    const parsed = studentUsernameSchema.safeParse(username), pass = studentPasswordSchema.safeParse(password);
+    if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Invalid username."); return; }
+    if (!pass.success) { setError(pass.error.issues[0]?.message ?? "Invalid password."); return; }
+    if (password !== confirmation) { setError("Passwords do not match."); return; }
+    setBusy(true);
+    try {
+      const result = await finish({ data: { token, code, username: parsed.data, password } });
+      setCreated(true);
+      const signed = await supabase.auth.signInWithPassword({ email: studentAuthEmail(parsed.data), password });
+      if (signed.error) throw new Error("Account created, but automatic sign-in failed. Sign in using your username and password.");
+      setPassword(""); setConfirmation("");
+      await refresh();
+      await navigate({ to: result.role === "parent" ? "/parent" : "/student" });
+    } catch (failure) { setError(failure instanceof Error ? failure.message : "Could not create your account."); }
+    finally { setBusy(false); }
+  };
+  return <InvitationFrame>
+    <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">PRIVATE {invitation.role.toUpperCase()} INVITATION</p>
+    <h1 className="mt-3 font-display text-3xl font-bold tracking-[-0.04em]">Welcome, {invitation.recipient_name}</h1>
+    <p className="mt-3 text-sm text-muted-foreground">The verification code was sent to {invitation.masked_email}. {invitation.role === "student" ? "Ask your linked parent for it." : "Use this email for account recovery."}</p>
+    {session === undefined ? <p className="mt-6 text-sm text-muted-foreground">Checking your session…</p> : session && !created ? <div className="mt-6 rounded-xl bg-muted p-4 text-sm"><p>You are already signed in. Open this invitation in a private window or sign out first so your existing account is not replaced.</p><Button type="button" variant="outline" className="mt-3" onClick={() => void supabase.auth.signOut()}>Sign out</Button></div> : !created ? <form className="mt-6 space-y-4" onSubmit={event => { event.preventDefault(); void submit(); }}>
+      <Label>Verification code<Input className="mt-2" required inputMode="numeric" autoComplete="one-time-code" value={code} onChange={event => setCode(event.target.value)} /></Label>
+      <Label>Username<Input aria-label="Username" className="mt-2" required autoComplete="username" minLength={3} maxLength={24} value={username} onChange={event => setUsername(event.target.value)} /><span className="mt-1 block text-xs text-muted-foreground">3–24 letters, numbers or underscores; unique across ITLand.</span></Label>
+      <Label>New password<Input className="mt-2" required type="password" autoComplete="new-password" minLength={8} value={password} onChange={event => setPassword(event.target.value)} /></Label>
+      <Label>Confirm password<Input className="mt-2" required type="password" autoComplete="new-password" minLength={8} value={confirmation} onChange={event => setConfirmation(event.target.value)} /></Label>
+      <Button className="w-full" disabled={busy}>{busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}Create account</Button>
+    </form> : <Button className="mt-6 w-full" asChild><Link to="/auth">Sign in</Link></Button>}
+    {error && <p role="alert" className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-xs text-destructive">{error}</p>}
+    <p className="mt-6 flex items-start gap-2 text-[11px] text-muted-foreground"><ShieldCheck className="size-4 shrink-0 text-primary" />The email code expires after 15 minutes. Ask your teacher for a new link if needed.</p>
+  </InvitationFrame>;
+}
 
 export function InvitationPage() {
   const { token } = Route.useParams();

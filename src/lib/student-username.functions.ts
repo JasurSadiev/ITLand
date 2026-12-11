@@ -22,30 +22,11 @@ export const getStudentUsernameAccount = createServerFn({ method: "GET" })
     return account ? { username: account.username } : null;
   });
 
+// New student accounts require a teacher invitation and email verification.
+// Keep this endpoint for older clients but do not provision a new identity.
 export const createStudentUsernameAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth]).inputValidator(credentials)
-  .handler(async ({ data, context }) => {
-    const client = context.supabase as unknown as SupabaseClient;
-    const allowed = await client.rpc("parent_can_manage_student_login", { _student_id: data.studentId });
-    if (allowed.error || allowed.data !== true) throw new Error("Only a linked, verified parent can create this account.");
-    const { data: student, error: studentError } = await context.supabase.from("students").select("profile_id").eq("id", data.studentId).maybeSingle();
-    if (studentError || !student) throw new Error("Student is unavailable.");
-    // Allow only a matching retry if the account was already linked.
-    if (student.profile_id) {
-      const existing = await client.rpc("parent_student_username_account", { _student_id: data.studentId });
-      const match = (existing.data as Account[] | null)?.[0];
-      if (existing.error || !match || match.username !== data.username || match.user_id !== student.profile_id) throw new Error("This student already has an account.");
-    }
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { prepareStudentIdentity } = await import("@/lib/student-username.server");
-    const userId = await prepareStudentIdentity(supabaseAdmin.auth.admin, data.studentId, data.username);
-    const admin = supabaseAdmin as unknown as SupabaseClient;
-    const linked = await admin.rpc("link_student_username_account", { _parent_user: context.userId, _student_id: data.studentId, _student_user: userId, _username: data.username });
-    if (linked.error) throw new Error("Could not link the student account. Please try again or contact your teacher.");
-    const updated = await supabaseAdmin.auth.admin.updateUserById(userId, { password: data.password });
-    if (updated.error) throw new Error("The account was linked, but its password could not be set. Please use reset password.");
-    return { username: data.username };
-  });
+  .handler(async () => { throw new Error("Ask the teacher to invite the student to create their login."); });
 
 export const resetStudentUsernamePassword = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth]).inputValidator(child.extend({ password: studentPasswordSchema }))

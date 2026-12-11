@@ -28,3 +28,20 @@ export async function sendStudentRecovery(admin: SupabaseClient, username: strin
     signal: AbortSignal.timeout(10000),
   });
 }
+
+export async function sendParentUsernameRecovery(admin: SupabaseClient, username: string, email: string, origin: string, apiKey: string) {
+  const token = newRecoveryToken();
+  const result = await admin.rpc("issue_parent_username_recovery", {
+    _username: username, _parent_email: email,
+    _email_hash: hashRecoveryValue(email), _token_hash: hashRecoveryValue(token),
+  });
+  if (result.error) return;
+  const issued = (result.data as { recipient: string }[] | null)?.[0];
+  if (!issued || !apiKey) return;
+  const link = `${origin}/reset-password#parent=${token}`;
+  await fetch("https://api.resend.com/emails", {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+    body: JSON.stringify({ from: "ITLand <reminders@mail.my-itland.com>", to: [issued.recipient], subject: "Reset a parent password", text: `A parent password reset was requested for username ${username}. Open this private link to choose a new password:\n\n${link}\n\nThe link expires in 15 minutes and can only be used once. If you did not request this, ignore this email.` }),
+    signal: AbortSignal.timeout(10000),
+  });
+}
