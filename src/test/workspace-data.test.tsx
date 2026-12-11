@@ -14,6 +14,7 @@ vi.mock("@/integrations/supabase/client", () => ({
       onAuthStateChange: (listener: typeof auth.listener) => { auth.listener = listener; return { data: { subscription: { unsubscribe() {} } } }; },
       signOut: async () => { auth.session = null; auth.listener?.("SIGNED_OUT", null); },
     },
+    rpc: async () => ({ data: [], error: null }),
     from: (table: string) => {
       const user = auth.session?.user.id;
       const result = { data: table === "students" && user ? [{ id: user, full_name: `Student for ${user}`, active: true }] : table === "user_roles" ? [{ role: "admin" }] : [], error: null };

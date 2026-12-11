@@ -23,7 +23,9 @@ export type ChatMessage = {
   created_at: string;
 };
 
-export function conversationTitle(conversation: ConversationSummary) {
+export function conversationTitle(conversation: ConversationSummary, role?: "admin" | "parent" | "student" | null) {
+  if (role === "parent") return `Teacher · ${conversation.student_name}`;
+  if (role === "student") return "Teacher";
   return conversation.kind === "teacher_parent"
     ? `${conversation.parent_name ?? "Parent"} · ${conversation.student_name}`
     : conversation.student_name;

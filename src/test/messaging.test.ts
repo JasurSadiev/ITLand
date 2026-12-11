@@ -16,6 +16,8 @@ const conversation: ConversationSummary = {
 describe("private messaging rules", () => {
   it("keeps parent and student conversation titles distinct", () => {
     expect(conversationTitle(conversation)).toBe("David Smith · Emma Smith");
+    expect(conversationTitle(conversation, "parent")).toBe("Teacher · Emma Smith");
+    expect(conversationTitle({ ...conversation, kind: "teacher_student" }, "student")).toBe("Teacher");
     expect(conversationTitle({ ...conversation, kind: "teacher_student", parent_id: null, parent_name: null })).toBe("Emma Smith");
   });
 

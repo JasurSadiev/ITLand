@@ -75,9 +75,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       setRole(null); setDataUserId(null); setError(null); setStudents([]); setCourses([]); setLessons([]); setParents([]); setBalances({}); setCourseProgress({}); setHomework([]); setReports([]); setLessonReports([]); setAttendance([]); setPayments([]); setPackages([]); setSubmissions([]); setEnrollments([]); setSchedules([]); setScheduleSlots([]); setLoading(false); return;
     }
     setLoading(true); setError(null);
-    const [rolesResult, studentsResult, coursesResult, lessonsResult, parentsResult, relationshipsResult, packagesResult, transactionsResult, enrollmentsResult, homeworkResult, reportsResult, lessonReportsResult, attendanceResult, paymentsResult, submissionsResult, schedulesResult, slotsResult] = await Promise.all([
+    const [rolesResult, studentsResult, teacherNotesResult, coursesResult, lessonsResult, parentsResult, relationshipsResult, packagesResult, transactionsResult, enrollmentsResult, homeworkResult, reportsResult, lessonReportsResult, attendanceResult, paymentsResult, submissionsResult, schedulesResult, slotsResult] = await Promise.all([
       supabase.from("user_roles").select("role").eq("user_id", current.user.id),
-      supabase.from("students").select("id, profile_id, full_name, email, phone, date_of_birth, timezone, preferred_language, enrollment_date, active, avatar_url, internal_notes").order("full_name"),
+      supabase.from("students").select("id, profile_id, full_name, email, phone, date_of_birth, timezone, preferred_language, enrollment_date, active, avatar_url").order("full_name"),
+      // This SECURITY DEFINER RPC returns notes only for teachers; the base column is not selectable.
+      supabase.rpc("teacher_student_internal_notes" as never),
       supabase.from("courses").select("id, name, description, category, difficulty_level, estimated_hours, active, color").order("name"),
       supabase.from("lessons").select("id, student_id, course_id, original_start_at, original_end_at, scheduled_start_at, scheduled_end_at, status, changed_by_role, meeting_link, notes, recurring_schedule_id, recurrence_slot_id, occurrence_on").order("scheduled_start_at"),
       supabase.from("parents").select("id, profile_id, full_name, email, phone, preferred_language, active").order("full_name"),
@@ -95,11 +97,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       supabase.from("recurring_schedule_slots").select("*"),
     ]);
     if (version !== refreshVersion.current) return;
-    const failure = [rolesResult, studentsResult, coursesResult, lessonsResult, parentsResult, relationshipsResult, packagesResult, transactionsResult, enrollmentsResult, homeworkResult, reportsResult, lessonReportsResult, attendanceResult, paymentsResult, submissionsResult, schedulesResult, slotsResult].find((result) => result.error);
+    const failure = [rolesResult, studentsResult, teacherNotesResult, coursesResult, lessonsResult, parentsResult, relationshipsResult, packagesResult, transactionsResult, enrollmentsResult, homeworkResult, reportsResult, lessonReportsResult, attendanceResult, paymentsResult, submissionsResult, schedulesResult, slotsResult].find((result) => result.error);
     if (failure?.error) { setError(failure.error.message); setDataUserId(current.user.id); setLoading(false); return; }
     const roles = (rolesResult.data ?? []).map((row) => row.role);
     setRole(roles.includes("admin") ? "admin" : roles.includes("parent") ? "parent" : roles.includes("student") ? "student" : null);
-    const nextStudents = (studentsResult.data ?? []) as Student[];
+    const teacherNotes = new Map(((teacherNotesResult.data ?? []) as unknown as { student_id: string; internal_notes: string | null }[]).map((note) => [note.student_id, note.internal_notes]));
+    const nextStudents: Student[] = (studentsResult.data ?? []).map((student) => ({ ...student, internal_notes: teacherNotes.get(student.id) ?? null }));
     setStudents(nextStudents); setCourses((coursesResult.data ?? []) as Course[]); setLessons((lessonsResult.data ?? []) as Lesson[]);
     setParents(((parentsResult.data ?? []) as Omit<ParentRecord, "children">[]).map((parent) => ({ ...parent, children: nextStudents.filter((student) => (relationshipsResult.data ?? []).some((relation) => relation.parent_id === parent.id && relation.student_id === student.id)) })));
     const studentByPackage = new Map((packagesResult.data ?? []).map((item) => [item.id, item.student_id]));
