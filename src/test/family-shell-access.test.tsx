@@ -28,6 +28,12 @@ describe("family navigation", () => {
     expect(screen.getByRole("link", { name: "My courses" })).toHaveAttribute("href", "/student/courses");
     expect(screen.getByRole("link", { name: "My courses" })).toHaveAttribute("aria-current", "page");
   });
+  it("links student lesson history and marks the active page", () => {
+    workspace.role = "student";
+    render(<FamilyShell variant="student" activePage="Lesson history"><p>History</p></FamilyShell>);
+    expect(screen.getByRole("link", { name: "Lesson history" })).toHaveAttribute("href", "/student/lesson-history");
+    expect(screen.getByRole("link", { name: "Lesson history" })).toHaveAttribute("aria-current", "page");
+  });
   it("shows the link to a teacher reviewing a family page", () => {
     workspace.role = "admin";
     render(<FamilyShell variant="parent"><p>Family page</p></FamilyShell>);
