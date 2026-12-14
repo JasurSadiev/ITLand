@@ -16,6 +16,12 @@ describe("family navigation", () => {
     render(<FamilyShell variant={role}><p>Family page</p></FamilyShell>);
     expect(screen.queryByRole("link", { name: /Teacher workspace/ })).not.toBeInTheDocument();
   });
+  it("links the student schedule and marks the active page", () => {
+    workspace.role = "student";
+    render(<FamilyShell variant="student" activePage="My schedule"><p>Schedule</p></FamilyShell>);
+    expect(screen.getByRole("link", { name: "My schedule" })).toHaveAttribute("href", "/student/schedule");
+    expect(screen.getByRole("link", { name: "My schedule" })).toHaveAttribute("aria-current", "page");
+  });
   it("shows the link to a teacher reviewing a family page", () => {
     workspace.role = "admin";
     render(<FamilyShell variant="parent"><p>Family page</p></FamilyShell>);
