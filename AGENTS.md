@@ -31,3 +31,5 @@ Follow the safeguards below for generated files, integrations, and secrets.
 - Telegram credentials stay server-only; delivery uses the connector gateway and durable notification mapping, and incoming replies require a verified webhook secret and a connected private teacher chat before posting.
 
 - Hub interactions use authenticated RPCs: only linked students may interact with public projects; teachers can moderate comments, including after a project becomes private.
+
+- Python project code is untrusted. Execute it only in the opaque-origin, network-blocked disposable worker sandbox; never pass session credentials or workspace records to it.

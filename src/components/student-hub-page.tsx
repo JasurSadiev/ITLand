@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Eye, Sparkles } from "lucide-react";
 import { FamilyShell } from "@/components/family-shell";
 import { ProjectCard } from "@/components/portfolio-page";
+import { PythonRunDialog } from "@/components/python-run-dialog";
 import { ConnectedProjectInteractions } from "@/components/connected-project-interactions";
 import { useWorkspace } from "@/components/workspace";
 import { Button } from "@/components/ui/button";
@@ -30,7 +31,7 @@ function HubCard({ project, onView, onLikeCountChange }: { project: HubProject; 
     document.addEventListener("visibilitychange", send);
     return () => { observer.disconnect(); document.removeEventListener("visibilitychange", send); };
   }, [project.id, onView]);
-  return <div className="relative"><span ref={card} aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-4" /><ProjectCard project={project} studentName={project.student_name} canEdit={false} busy={false} onEdit={() => {}} onDelete={() => {}}><p className="flex items-center gap-1 px-5 pb-3 text-xs text-muted-foreground"><Eye className="size-4" />{project.view_count} {project.view_count === 1 ? "student view" : "student views"}</p><ConnectedProjectInteractions projectId={project.id} onLikeCountChange={onLikeCountChange} /></ProjectCard></div>;
+  return <div className="relative"><span ref={card} aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-4" /><ProjectCard project={project} studentName={project.student_name} canEdit={false} busy={false} onEdit={() => {}} onDelete={() => {}}>{project.has_python && <div className="px-5 pb-3"><PythonRunDialog projectId={project.id} projectName={project.name} /></div>}<p className="flex items-center gap-1 px-5 pb-3 text-xs text-muted-foreground"><Eye className="size-4" />{project.view_count} {project.view_count === 1 ? "student view" : "student views"}</p><ConnectedProjectInteractions projectId={project.id} onLikeCountChange={onLikeCountChange} /></ProjectCard></div>;
 }
 
 export function StudentHubPage() {

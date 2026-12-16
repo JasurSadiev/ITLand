@@ -144,3 +144,28 @@ describe('Hub project categories and unique views', () => {
   await expect(as(other, view())).rejects.toThrow(/Project not available/);
  });
 });
+
+describe('portfolio Python source privacy', () => {
+ beforeAll(async () => { await db.exec(await readFile(new URL('../../setup/portfolio-python-runner.sql', import.meta.url), 'utf8')); });
+ const saveV3 = (id: string, source: string, isPublic = false) => `SELECT public.save_portfolio_project_v3('${id}','Python','https://example.com/img','https://example.com/code','Description',NULL,${isPublic},'app',${source})`;
+ const get = `SELECT public.get_portfolio_python_source('${project}') AS source`;
+ it('saves source atomically and only shares it according to project privacy', async () => {
+  await as(user, saveV3(project, "'print(42)'"));
+  expect(await as(user, get)).toEqual([{source:'print(42)'}]);
+  expect(await as(parent, get)).toEqual([{source:'print(42)'}]);
+  expect(await as(teacher, get)).toEqual([{source:'print(42)'}]);
+  await expect(as(other, get)).rejects.toThrow(/Project not available/);
+  await expect(as(stranger, get)).rejects.toThrow(/Project not available/);
+  await expect(as(other, saveV3(project, "'print(1)'", true))).rejects.toThrow(/Project not found/);
+  await as(user, saveV3(project, "'print(42)'", true));
+  expect(await as(other, get)).toEqual([{source:'print(42)'}]);
+  expect(await as(other, `SELECT id,has_python FROM public.list_student_hub_projects_v3() WHERE id='${project}'`)).toEqual([{id:project,has_python:true}]);
+  await as(user, saveV3(project, 'NULL', true));
+  expect(await as(other, `SELECT has_python FROM public.list_student_hub_projects_v3() WHERE id='${project}'`)).toEqual([{has_python:false}]);
+ });
+ it('rejects empty and oversized code without partially changing the project', async () => {
+  await expect(as(user, saveV3(project, "'   '", true))).rejects.toThrow(/empty or too large/);
+  await expect(as(user, saveV3(project, `repeat('x',20001)`, true))).rejects.toThrow(/empty or too large/);
+  expect((await as(user, `SELECT name,is_public FROM public.list_portfolio_projects() WHERE id='${project}'`))[0]).toEqual({name:'Project',is_public:false});
+ });
+});
