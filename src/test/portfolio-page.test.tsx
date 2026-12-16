@@ -14,7 +14,7 @@ vi.mock("@/components/app-shell", () => ({ AppShell: ({ children }: { children: 
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@/lib/portfolio.functions", () => ({ listPortfolio: data.list, savePortfolio: data.save, deletePortfolio: data.remove }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-const project = (id: string, student_id: string, name: string) => ({ id, student_id, name, image_url: "https://example.com/image.png", code_url: "https://example.com/code", description: "A creative project", live_url: null, is_public: false, created_at: "2026-12-01", updated_at: "2026-12-01" });
+const project = (id: string, student_id: string, name: string) => ({ id, student_id, name, image_url: "https://example.com/image.png", code_url: "https://example.com/code", description: "A creative project", live_url: null, is_public: false, project_type: "other", created_at: "2026-12-01", updated_at: "2026-12-01" });
 beforeEach(() => { vi.clearAllMocks(); data.workspace.role = "student"; data.workspace.session.user.id = "user-a"; data.list.mockResolvedValue([project("one", "a", "My game"), project("two", "b", "Private project")]); data.save.mockResolvedValue(undefined); });
 afterEach(cleanup);
 describe("portfolios", () => {
@@ -25,6 +25,7 @@ describe("portfolios", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add project" }));
     const dialog = screen.getByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText("Project name"), { target: { value: "New game" } });
+    fireEvent.change(within(dialog).getByLabelText("Project type"), { target: { value: "game" } });
     fireEvent.change(within(dialog).getByLabelText("Image link"), { target: { value: "https://example.com/pic.png" } });
     fireEvent.change(within(dialog).getByLabelText("Code link"), { target: { value: "https://example.com/source" } });
     fireEvent.change(within(dialog).getByLabelText("Description"), { target: { value: "Made with code" } });
@@ -32,7 +33,7 @@ describe("portfolios", () => {
     expect(within(dialog).getByRole("checkbox", { name: /share to ITLand Hub/i })).not.toBeChecked();
     fireEvent.click(within(dialog).getByRole("checkbox", { name: /share to ITLand Hub/i }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Publish project" }));
-    await waitFor(() => expect(data.save).toHaveBeenCalledWith({ data: { id: expect.any(String), project: { name: "New game", imageUrl: "https://example.com/pic.png", codeUrl: "https://example.com/source", description: "Made with code", liveUrl: "https://example.com/play", isPublic: true } } }));
+    await waitFor(() => expect(data.save).toHaveBeenCalledWith({ data: { id: expect.any(String), project: { name: "New game", imageUrl: "https://example.com/pic.png", codeUrl: "https://example.com/source", description: "Made with code", liveUrl: "https://example.com/play", isPublic: true, projectType: "game" } } }));
   });
   it("limits parents to linked children and hides editing", async () => {
     data.workspace.role = "parent"; data.workspace.session.user.id = "parent";

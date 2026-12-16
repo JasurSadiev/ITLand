@@ -110,3 +110,37 @@ describe('hub likes and comments', () => {
   await as(teacher, remove());
  });
 });
+
+describe('Hub project categories and unique views', () => {
+ beforeAll(async () => { await db.exec(await readFile(new URL('../../setup/portfolio-hub-discovery.sql', import.meta.url), 'utf8')); });
+ const saveV2 = (id: string, category: string, isPublic = true) => `SELECT public.save_portfolio_project_v2('${id}','My project','https://example.com/img','https://example.com/code','Description',NULL,${isPublic},'${category}')`;
+ const view = (id = project) => `SELECT public.record_portfolio_project_view('${id}') AS added`;
+ it('defaults old projects to Other and saves the selected type with the owner permissions', async () => {
+  expect((await as(user, 'SELECT project_type FROM public.list_portfolio_projects()'))[0]).toEqual({ project_type: 'other' });
+  await as(user, saveV2(project, 'game'));
+  expect(await as(other, `SELECT project_type FROM public.list_student_hub_projects_v2() WHERE id='${project}'`)).toEqual([{project_type: 'game'}]);
+  await expect(as(other, saveV2(project, 'website'))).rejects.toThrow(/Project not found/);
+  await expect(as(user, saveV2(project, 'nonsense'))).rejects.toThrow(/Invalid project type/);
+  await as(user, save(project, 'Old client', true));
+  expect((await as(user, 'SELECT project_type FROM public.list_portfolio_projects()'))[0]).toEqual({ project_type: 'game' });
+ });
+ it('counts only one view per linked student and never exposes viewer identity', async () => {
+  await as(user, saveV2(project, 'website'));
+  expect(await as(other, view())).toEqual([{added:true}]);
+  expect(await as(other, view())).toEqual([{added:false}]);
+  expect(await as(user, view())).toEqual([{added:true}]);
+  await as(other, `SELECT public.set_portfolio_like('${project}',true)`);
+  expect(await as(other, `SELECT view_count,like_count FROM public.list_student_hub_projects_v2() WHERE id='${project}'`)).toEqual([{view_count:2,like_count:1}]);
+  await expect(as(other, 'SELECT * FROM public.portfolio_project_views')).rejects.toThrow(/permission denied/);
+ });
+ it('blocks views and counts from private projects and non-students', async () => {
+  await expect(as(other, view())).rejects.toThrow(/Project not available/);
+  await expect(as(parent, view())).rejects.toThrow(/Only students/);
+  await expect(as(teacher, view())).rejects.toThrow(/Only students/);
+  await as(user, saveV2(project, 'app'));
+  await as(other, view());
+  await as(user, saveV2(project, 'app', false));
+  expect(await as(other, `SELECT id FROM public.list_student_hub_projects_v2() WHERE id='${project}'`)).toEqual([]);
+  await expect(as(other, view())).rejects.toThrow(/Project not available/);
+ });
+});

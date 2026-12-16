@@ -13,7 +13,7 @@ export type InteractionService = {
 };
 
 /** A presentation component; access control must be enforced by the service, not these controls. */
-export function ProjectInteractions({ projectId, service, canInteract = true }: { projectId: string; service: InteractionService; canInteract?: boolean }) {
+export function ProjectInteractions({ projectId, service, canInteract = true, onLikeCountChange }: { projectId: string; service: InteractionService; canInteract?: boolean; onLikeCountChange?: (count: number) => void }) {
   const [state, setState] = useState<InteractionState | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [body, setBody] = useState("");
@@ -27,7 +27,7 @@ export function ProjectInteractions({ projectId, service, canInteract = true }: 
     service.load(projectId).then((result) => { if (current === generation.current) setState(result); }, () => { if (current === generation.current) setError("Could not load reactions. Please try again."); });
     return () => { generation.current++; };
   }, [projectId, service]);
-  async function reload() { const result = await service.load(projectId); setState(result); }
+  async function reload() { const result = await service.load(projectId); setState(result); onLikeCountChange?.(result.likeCount); }
   async function perform(action: () => Promise<void>) {
     if (busy) return;
     setBusy(true); setError("");
