@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
-import { BarChart3, Bell, BookOpen, CalendarDays, ChevronRight, CircleDollarSign, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, LogOut, Menu, MessageSquareText, Plus, Search, Settings, Users, UsersRound, X } from "lucide-react";
+import { BarChart3, Bell, BookOpen, CalendarDays, ChevronRight, CircleDollarSign, ClipboardCheck, FileText, FolderOpen, GraduationCap, LayoutDashboard, LogOut, Menu, MessageSquareText, Plus, Search, Settings, Users, UsersRound, X } from "lucide-react";
 import { useWorkspace } from "@/components/workspace";
 import { initials } from "@/lib/demo-data";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ const teacherNav = [
   { label: "Overview", to: "/", icon: LayoutDashboard },
   { label: "Calendar", to: "/calendar", icon: CalendarDays },
   { label: "Students", to: "/students", icon: GraduationCap },
+  { label: "Portfolios", to: "/portfolios", icon: FolderOpen },
   { label: "Parents", to: "/parents", icon: UsersRound },
   { label: "Courses", to: "/courses", icon: BookOpen },
   { label: "Lesson reports", to: "/reports", icon: FileText },
@@ -45,7 +46,7 @@ function Sidebar({ close }: { close?: () => void }) {
         {teacherNav.map((item) => {
           const active = item.to === "/" ? location.pathname === "/" : location.pathname.startsWith(item.to);
           const Icon = item.icon;
-          return <Link key={item.to} to={item.to} onClick={close} className={`group flex h-10 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors ${active ? "bg-forest-foreground/10 text-forest-foreground" : "text-forest-foreground/60 hover:bg-forest-foreground/[0.06] hover:text-forest-foreground"}`}><Icon className={`size-[17px] ${active ? "text-lime" : "text-forest-foreground/50 group-hover:text-forest-foreground/80"}`} />{item.label}{active && <span className="ml-auto size-1.5 rounded-full bg-lime" />}</Link>;
+          return <Link key={item.to} to={item.to as "/"} onClick={close} className={`group flex h-10 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors ${active ? "bg-forest-foreground/10 text-forest-foreground" : "text-forest-foreground/60 hover:bg-forest-foreground/[0.06] hover:text-forest-foreground"}`}><Icon className={`size-[17px] ${active ? "text-lime" : "text-forest-foreground/50 group-hover:text-forest-foreground/80"}`} />{item.label}{active && <span className="ml-auto size-1.5 rounded-full bg-lime" />}</Link>;
         })}
       </nav>
       <div className="px-3 pb-3">
