@@ -7,6 +7,7 @@ const data = vi.hoisted(() => ({
   list: vi.fn(), save: vi.fn(), remove: vi.fn(),
   workspace: { role: "student" as string, session: { user: { id: "user-a" } }, students: [{ id: "a", profile_id: "user-a", full_name: "Student A" }, { id: "b", profile_id: "user-b", full_name: "Student B" }], parents: [{ profile_id: "parent", children: [{ id: "a" }] }] },
 }));
+vi.mock("@/components/connected-project-interactions", () => ({ ConnectedProjectInteractions: ({ canInteract = true }: { canInteract?: boolean }) => <div>{canInteract ? "Student reactions" : "Teacher moderation"}</div> }));
 vi.mock("@/components/workspace", () => ({ useWorkspace: () => data.workspace }));
 vi.mock("@/components/family-shell", () => ({ FamilyShell: ({ children }: { children: ReactNode }) => <main>{children}</main> }));
 vi.mock("@/components/app-shell", () => ({ AppShell: ({ children }: { children: ReactNode }) => <main>{children}</main> }));
@@ -45,6 +46,7 @@ describe("portfolios", () => {
     data.workspace.role = "admin";
     render(<PortfolioPage variant="teacher" />);
     expect(await screen.findByText("Private project")).toBeInTheDocument();
+    expect(screen.getAllByText("Teacher moderation")).toHaveLength(2);
     expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
     fireEvent.change(screen.getByRole("combobox", { name: "Filter by student" }), { target: { value: "a" } });
     expect(screen.queryByText("Private project")).not.toBeInTheDocument();

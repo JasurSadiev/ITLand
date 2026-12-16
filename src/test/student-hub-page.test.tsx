@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { StudentHubPage } from "@/components/student-hub-page";
 const data = vi.hoisted(() => ({ list: vi.fn(), workspace: { role: "student", session: { user: { id: "student-user" } } } }));
+vi.mock("@/components/connected-project-interactions", () => ({ ConnectedProjectInteractions: ({ canInteract = true }: { canInteract?: boolean }) => <div>{canInteract ? "Student reactions" : "Teacher moderation"}</div> }));
 vi.mock("@/components/workspace", () => ({ useWorkspace: () => data.workspace }));
 vi.mock("@/components/family-shell", () => ({ FamilyShell: ({ children }: { children: ReactNode }) => <main>{children}</main> }));
 vi.mock("@/components/app-shell", () => ({ AppShell: ({ children }: { children: ReactNode }) => <main>{children}</main> }));
@@ -17,6 +18,7 @@ describe("student hub", () => {
     render(<StudentHubPage />);
     expect(await screen.findByText("Public project")).toBeInTheDocument();
     expect(screen.getByText("Student Public")).toBeInTheDocument();
+    expect(screen.getByText("Student reactions")).toBeInTheDocument();
     expect(screen.queryByText("Private project")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
   });
