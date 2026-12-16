@@ -26,6 +26,7 @@ export type Course = {
 
 export type Lesson = {
   id: string;
+  created_at?: string;
   student_id: string;
   course_id: string;
   scheduled_start_at: string;

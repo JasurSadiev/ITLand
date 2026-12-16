@@ -53,7 +53,7 @@ const completionSchema = z.object({
   comments: z.string().trim().max(3000),
   attendance: z.enum(["present", "absent", "late", "excused_absence"]),
   attendanceExplanation: z.string().trim().max(1000),
-  packageId: lessonIdSchema,
+  packageId: lessonIdSchema.nullable(),
   progressPercent: z.number().int().min(0).max(100),
   publish: z.boolean(),
 });
@@ -72,7 +72,8 @@ export const completeLesson = createServerFn({ method: "POST" })
       _comments: data.comments,
       _attendance: data.attendance,
       _attendance_explanation: data.attendanceExplanation,
-      _package_id: data.packageId,
+      // The database function accepts NULL for a lesson without a package.
+      _package_id: data.packageId as string,
       _progress_percent: data.progressPercent,
       _publish: data.publish,
     });
