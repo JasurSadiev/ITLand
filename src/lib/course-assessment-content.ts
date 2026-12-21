@@ -34,9 +34,27 @@ export const testTwoCriteria = [
   'Does show use a for loop and handle an empty list?',
   'Are choices cleaned, invalid choices handled, and the required paths tested?',
 ] as const;
+export const testThreeInstructions = `Build a Study Topic Tracker.
+
+1. Ask for a fictional learner name and remove spaces at the ends. Store it in a dictionary under the key "name". Store an empty list under the key "topics" in the same dictionary.
+2. Write a function named count_topics that takes a list and returns how many items it contains.
+3. Repeat a menu with add, show and quit. Clean each menu choice by removing outer spaces and ignoring uppercase letters.
+4. For add, ask for a topic. Add a non-empty trimmed topic to the dictionary's list; otherwise show a helpful message.
+5. For show, display the name, each topic using a for loop, and the total returned by count_topics. If there are no topics, show an empty-list message and a total of zero.
+6. For another choice, show a helpful message. Test adding and showing topics, the empty list, an empty topic, an invalid choice and quitting. Present the program and explain one fix to your teacher.
+
+Use simple Python. The Hub runner accepts one input per line before running. The test does not upload or automatically grade your code.`;
+export const testThreeCriteria = [
+  'Does the program store the fictional name and topic list in a dictionary?',
+  'Does count_topics accept a list and return the correct count?',
+  'Does the menu repeat, clean choices, and handle invalid choices and quit?',
+  'Does add accept non-empty topics, and does show use a for loop and handle an empty list?',
+  'Does show display the correct name and total, and can the student explain their tests and a fix?',
+] as const;
 export function practicalCriteriaForTest(title: string): readonly string[] | null {
   if (title === 'Python Beginner · Test 1' || title === 'Test 1') return practicalCriteria;
   if (title === 'Python Beginner · Test 2' || title === 'Test 2') return testTwoCriteria;
+  if (title === 'Python Beginner · Test 3' || title === 'Test 3') return testThreeCriteria;
   return null;
 }
 export type AssessmentQuestion = { prompt: string; options: string[] };
