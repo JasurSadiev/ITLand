@@ -7,6 +7,11 @@ export function isPythonGuideForProject(html: string, projectNumber: number): bo
  const match = source.title.match(/\bProject\s+(\d{1,2})\b/i);
  return !!source.querySelector('.lesson-content, .guide-main') && !!match && Number(match[1])===projectNumber;
 }
+export function isPythonGuideForTest(html: string, testNumber: number): boolean {
+ const source = new DOMParser().parseFromString(html,'text/html');
+ const match = source.title.match(/\bTest\s+(\d{1,2})\b/i);
+ return !!source.querySelector('.lesson-content, .guide-main') && !!match && Number(match[1])===testNumber;
+}
 export function sanitizePythonGuide(html: string): string {
  const source = new DOMParser().parseFromString(html,'text/html');
  const root = source.querySelector('.lesson-content, .guide-main') ?? source.body;
