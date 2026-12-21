@@ -1,16 +1,4 @@
-/** Public question text only. The teacher supplies the answer key privately. */
-export const testOneQuestions = [
-  { prompt: 'Which instruction displays a message?', options: ['input("Hello")', 'print("Hello")', 'int("Hello")'] },
-  { prompt: 'Which line starts a score at zero?', options: ['score == 0', 'score = 0', '0 = score'] },
-  { prompt: 'What does input() give you?', options: ['A number every time', 'Only True or False', 'The answer as text'] },
-  { prompt: 'How can you turn the text "8" into a whole number?', options: ['int("8")', '"8".upper()', 'print("8")'] },
-  { prompt: 'What does print(8 - 3) display?', options: ['11', '5', '83'] },
-  { prompt: 'If name = "Nova", which line displays Hello, Nova!?', options: ['print("Hello, name!")', 'print("Hello, {name}!")', 'print(f"Hello, {name}!")'] },
-  { prompt: 'What does "  hello  ".strip() return?', options: ['"hello"', '"  HELLO  "', '"h e l l o"'] },
-  { prompt: 'If place = "station", which line displays STATION?', options: ['print(place.strip())', 'print("place")', 'print(place.upper())'] },
-  { prompt: 'In a condition, what does == do?', options: ['Stores a value', 'Checks if two values are equal', 'Asks for an answer'] },
-  { prompt: 'What does this code display?\nanswer = "no"\nif answer == "yes":\n    print("Start")\nelse:\n    print("Wait")', options: ['Wait', 'Start', 'Both Start and Wait'] },
-] as const;
+/** Practical instructions and rubric. Theory questions and keys stay private. */
 export const testOneInstructions = `Build a Study Session Planner.
 
 1. Ask for a fictional name and a study topic. Remove spaces at the start and end of each answer.
