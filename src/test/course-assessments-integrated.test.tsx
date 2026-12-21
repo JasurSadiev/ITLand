@@ -29,6 +29,7 @@ beforeAll(async()=>{
  INSERT INTO public.parent_student_relationships VALUES ('60000000-0000-4000-8000-000000000001','${student}');`);
  await db.exec(await readFile('setup/course-assessments.sql','utf8'));
  await db.exec(await readFile('setup/course-assessment-reset.sql','utf8'));
+ await db.exec(await readFile('setup/course-assessment-parent-email.sql','utf8'));
  state.workspace.students=[{id:student,full_name:'Fictional Student',profile_id:studentUser,active:true}];
  state.f.create.mockImplementation(async({data})=>{await query('SELECT public.create_course_assessment($1,$2,$3,$4::jsonb)',[data.id,data.title,data.instructions,JSON.stringify(data.questions)])});
  state.f.templates.mockImplementation(()=>query('SELECT * FROM public.list_course_assessment_templates()'));
@@ -55,12 +56,19 @@ describe('integrated Test 1 lifecycle using fictional accounts and isolated Post
   fireEvent.change(screen.getByLabelText('Feedback'),{target:{value:'Completed the project'}});fireEvent.change(screen.getByLabelText('Strengths'),{target:{value:'Good testing'}});fireEvent.change(screen.getByLabelText('Next steps'),{target:{value:'Practise loops'}});fireEvent.click(screen.getByRole('button',{name:'Finalize result'}));await screen.findByText('Result shared');teacherView.unmount();
   state.workspace.session.user.id=studentUser;const releasedStudent=render(<FamilyAssessments variant="student"/>);await screen.findByText('Result available');expect(screen.getByText(/Good testing/)).toBeInTheDocument();releasedStudent.unmount();
   state.workspace.session.user.id=parent;render(<FamilyAssessments variant="parent"/>);await screen.findByText('Python Beginner · Test 1 · Fictional Student');expect(screen.getByText(/Completed the project/)).toBeInTheDocument();expect(screen.getByText(/10/)).toBeInTheDocument();expect(screen.queryByRole('button',{name:'Open test'})).not.toBeInTheDocument();
-  expect((await db.query("SELECT * FROM public.notifications WHERE type='assessment_result'")).rows).toHaveLength(2);expect((await db.query('SELECT * FROM public.course_assessment_email_queue')).rows).toHaveLength(2);
+  expect((await db.query("SELECT * FROM public.notifications WHERE type='assessment_result'")).rows).toHaveLength(2);expect((await db.query('SELECT user_id FROM public.course_assessment_email_queue')).rows).toEqual([{user_id:parent}]);
   const old=(await db.query('SELECT id FROM public.course_assessment_assignments')).rows[0] as {id:string};
   const template=(await db.query('SELECT id FROM public.course_assessment_templates')).rows[0] as {id:string};
   state.workspace.session.user.id=studentUser;await expect(query('SELECT public.reset_course_assessment($1)',[old.id])).rejects.toThrow(/Only a teacher/);await expect(query('SELECT public.get_course_assessment_template($1)',[template.id])).rejects.toThrow(/Only a teacher/);
-  await db.exec('UPDATE public.course_assessment_email_config SET enabled=true');
-  const claims=(await db.query('SELECT * FROM public.claim_course_assessment_emails(20)')).rows as {id:string;claim_token:string;recipient:string;variant:string}[];expect(claims).toHaveLength(2);
+  // A legacy student row stays in history, but is neither reported nor sent.
+  await db.exec(`INSERT INTO public.course_assessment_email_queue(assignment_id,user_id) VALUES ('${old.id}','${studentUser}'); UPDATE public.course_assessment_email_config SET enabled=true`);
+  state.workspace.session.user.id=teacher;
+  expect((await query('SELECT public.course_assessment_delivery_summary() AS data'))[0]?.['data']).toEqual({sent:0,pending:1,unavailable:0,failed:0});
+  await db.exec(`UPDATE auth.users SET email_confirmed_at=NULL WHERE id='${parent}'`);
+  expect((await db.query('SELECT * FROM public.claim_course_assessment_emails(20)')).rows).toHaveLength(0);
+  expect((await query('SELECT public.course_assessment_delivery_summary() AS data'))[0]?.['data']).toEqual({sent:0,pending:0,unavailable:1,failed:0});
+  await db.exec(`UPDATE auth.users SET email_confirmed_at=now() WHERE id='${parent}'`);
+  const claims=(await db.query('SELECT * FROM public.claim_course_assessment_emails(20)')).rows as {id:string;claim_token:string;recipient:string;variant:string}[];expect(claims).toHaveLength(1);expect(claims[0]).toMatchObject({variant:'parent',recipient:'parent@example.test'});
   state.workspace.session.user.id=teacher;await query('SELECT public.reset_course_assessment($1)',[old.id]);await query('SELECT public.reset_course_assessment($1)',[old.id]);
   for(const claim of claims) expect((await db.query('SELECT public.course_assessment_email_still_valid($1,$2,$3,$4) AS valid',[claim.id,claim.claim_token,claim.recipient,claim.variant])).rows[0]).toEqual({valid:false});
   expect((await db.query('SELECT * FROM public.claim_course_assessment_emails(20)')).rows).toHaveLength(0);

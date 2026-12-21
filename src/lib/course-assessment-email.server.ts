@@ -1,9 +1,10 @@
-export type AssessmentEmail = { id: string; claim_token: string; recipient: string; variant: 'student' | 'parent' };
+export type AssessmentEmail = { id: string; claim_token: string; recipient: string; variant: 'parent' };
 
 /** The email never includes the student's name, scores, feedback, or answer key. */
 export async function sendAssessmentEmail(item: AssessmentEmail, apiKey: string, send: typeof fetch = fetch): Promise<string> {
   if (!apiKey) throw new Error('Email service not configured');
-  const destination = item.variant === 'parent' ? 'https://my-itland.com/parent/progress-reports' : 'https://my-itland.com/student/courses';
+  if (item.variant !== 'parent') throw new Error('Result emails are only sent to parents');
+  const destination = 'https://my-itland.com/parent/progress-reports';
   const response = await send('https://api.resend.com/emails', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}`, 'Idempotency-Key': `assessment-result/${item.id}` },
