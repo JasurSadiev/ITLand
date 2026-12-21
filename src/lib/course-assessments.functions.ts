@@ -16,6 +16,12 @@ export const correctAssessmentKey = createServerFn({method:'POST'}).middleware([
 export const assignAssessment = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator(z.object({ id: uuid, templateId: uuid, studentId: uuid }))
   .handler(async ({ data, context }) => { const { error } = await context.supabase.rpc('assign_course_assessment' as never, { _id: data.id, _template_id: data.templateId, _student_id: data.studentId } as never); if (error) throw new Error(error.message); });
+export const getAssessmentTemplate = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ id: uuid }))
+  .handler(async ({ data, context }) => { const { data: result, error } = await context.supabase.rpc('get_course_assessment_template' as never, { _id: data.id } as never); if (error) throw new Error(error.message); return result as unknown as {title:string; instructions:string; questions:{prompt:string;options:string[];correct:number}[]}; });
+export const resetAssessment = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ id: uuid }))
+  .handler(async ({ data, context }) => { const { error } = await context.supabase.rpc('reset_course_assessment' as never, { _id: data.id } as never); if (error) throw new Error(error.message); });
 export const listAssessments = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .handler(async ({ context }) => { const { data, error } = await context.supabase.rpc('list_course_assessments' as never); if (error) throw new Error(error.message); return (data ?? []) as unknown as Assessment[]; });
 export const getAssessment = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
