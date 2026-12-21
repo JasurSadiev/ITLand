@@ -80,4 +80,20 @@ describe('integrated Test 1 lifecycle using fictional accounts and isolated Post
   expect((await db.query('SELECT retired_at FROM public.course_assessment_assignments ORDER BY retired_at NULLS LAST')).rows).toHaveLength(2);
   state.workspace.session.user.id=studentUser;const next=await query('SELECT public.get_course_assessment($1) AS data',['40000000-0000-4000-8000-000000000002']);expect(next[0]?.['data']).toMatchObject({submitted:false,released:false});
  },30000);
+ it('runs Test 2 alongside Test 1 with its own task-list rubric and private results',async()=>{
+  await db.exec('UPDATE public.course_assessment_email_config SET enabled=false');
+  state.workspace.session.user.id=teacher;const teacherCreate=render(<TeacherAssessments/>);await screen.findByLabelText('Private answer key');
+  fireEvent.change(screen.getByLabelText('Test to create'),{target:{value:'2'}});
+  fireEvent.change(screen.getByLabelText('Private questions · JSON'),{target:{value:JSON.stringify(Array.from({length:10},(_,i)=>({prompt:`Fictional Test 2 question ${i+1}?`,options:['First','Second','Third']})))}});
+  fireEvent.change(screen.getByLabelText('Private answer key'),{target:{value:'BBBBBBBBBB'}});fireEvent.change(screen.getByLabelText('Confirm private answer key'),{target:{value:'BBBBBBBBBB'}});fireEvent.click(screen.getByRole('button',{name:'Create Test 2'}));
+  const option=await screen.findByRole('option',{name:'Python Beginner · Test 2'});fireEvent.change(screen.getByLabelText('Test'),{target:{value:(option as HTMLOptionElement).value}});fireEvent.change(screen.getByLabelText('Student'),{target:{value:student}});fireEvent.click(screen.getByRole('button',{name:'Assign test'}));
+  await screen.findByText('Fictional Student · Python Beginner · Test 2');teacherCreate.unmount();
+  state.workspace.session.user.id=studentUser;const studentView=render(<FamilyAssessments variant="student"/>);const heading=await screen.findByText('Python Beginner · Test 2');const article=heading.closest('article');expect(article).not.toBeNull();fireEvent.click(within(article!).getByRole('button',{name:'Open test'}));
+  expect(await screen.findByText(/Build a Study Task List/)).toBeInTheDocument();const groups=screen.getAllByRole('group');expect(groups).toHaveLength(10);for(const group of groups)fireEvent.click(within(group).getAllByRole('radio')[1]!);
+  fireEvent.click(screen.getByRole('button',{name:'Submit theory'}));await screen.findByText(/Theory submitted · waiting/);studentView.unmount();
+  state.workspace.session.user.id=teacher;const teacherReview=render(<TeacherAssessments/>);const test2=await screen.findByText('Fictional Student · Python Beginner · Test 2');fireEvent.click(within(test2.closest('article')!).getByRole('button',{name:'Review practical project'}));expect(screen.getByText(/Does the loop continue/)).toBeInTheDocument();expect(screen.queryByText(/break messages/)).not.toBeInTheDocument();
+  for(const field of screen.getAllByRole('combobox').slice(-5))fireEvent.change(field,{target:{value:'2'}});fireEvent.change(screen.getByLabelText('Feedback'),{target:{value:'Fictional Test 2 feedback'}});fireEvent.change(screen.getByLabelText('Strengths'),{target:{value:'Fictional strength'}});fireEvent.change(screen.getByLabelText('Next steps'),{target:{value:'Fictional next step'}});fireEvent.click(screen.getByRole('button',{name:'Finalize result'}));await screen.findByText('Result shared');teacherReview.unmount();
+  state.workspace.session.user.id=parent;render(<FamilyAssessments variant="parent"/>);await screen.findByText('Python Beginner · Test 2 · Fictional Student');expect(screen.getByText(/Fictional Test 2 feedback/)).toBeInTheDocument();expect(screen.queryByText('Fictional Test 2 question 1?')).not.toBeInTheDocument();
+  const row=(await db.query("SELECT theory_score,practical_score FROM public.course_assessment_assignments a JOIN public.course_assessment_templates t ON t.id=a.template_id WHERE t.title='Python Beginner · Test 2'")).rows[0];expect(row).toEqual({theory_score:10,practical_score:10});
+ },30000);
 });
