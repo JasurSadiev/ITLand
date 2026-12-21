@@ -10,6 +10,7 @@ const data = vi.hoisted(() => {
   const enrollment = (id: string, student_id: string, course_id: string, active: boolean, progress_percent: number) => ({ id, student_id, course_id, active, progress_percent, started_at: "2026-03-10", created_at: "2026-03-10" });
   return { workspace: { session: { user: { id: "user-a" } }, students: [student, other], courses: [course("coding", "Creative Coding"), course("robotics", "Robotics"), course("private", "Other person's course"), course("catalog", "Unenrolled catalog course")], enrollments: [enrollment("inactive", student.id, "robotics", false, 100), enrollment("active", student.id, "coding", true, 45), enrollment("missing", student.id, "hidden", false, 20), enrollment("other", other.id, "private", true, 90)] } };
 });
+vi.mock("@/components/course-assessments", () => ({ FamilyAssessments: () => null }));
 vi.mock("@/components/workspace", () => ({ useWorkspace: () => data.workspace }));
 vi.mock("@/components/family-shell", () => ({ FamilyShell: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 afterEach(cleanup);

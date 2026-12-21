@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { FamilyAssessments } from "@/components/course-assessments";
 import { BookOpen, ChevronDown, FileText, Sparkles } from "lucide-react";
 import { FamilyShell } from "@/components/family-shell";
 import { ReportDownload } from "@/components/report-download";
@@ -33,5 +34,6 @@ export function ParentProgressReportsPage() {
           <ReportDownload report={report} />
         </div></details>;
       })}</div>}</section>}
+    {students.length > 0 && <FamilyAssessments variant="parent" />}
   </FamilyShell>;
 }

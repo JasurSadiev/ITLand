@@ -33,3 +33,4 @@ Follow the safeguards below for generated files, integrations, and secrets.
 - Hub interactions use authenticated RPCs: only linked students may interact with public projects; teachers can moderate comments, including after a project becomes private.
 
 - Python project code is untrusted. Execute it only in the opaque-origin, network-blocked disposable worker sandbox; never pass session credentials or workspace records to it.
+- Assessment answer keys and teacher solutions must never be bundled into student code or committed from the local `preview/` draft into this public repository. The assessment schema uses teacher-supplied private keys and server-side scoring. Result emails are queued separately, require verified recipient addresses, and must never expose scores or student details in the message.

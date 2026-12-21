@@ -19,14 +19,33 @@ import { Route as MessagesRouteImport } from './routes/messages'
 import { Route as ParentRouteImport } from './routes/parent'
 import { Route as ParentsRouteImport } from './routes/parents'
 import { Route as PaymentsRouteImport } from './routes/payments'
+import { Route as PortfoliosRouteImport } from './routes/portfolios'
 import { Route as ProgressRouteImport } from './routes/progress'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StudentRouteImport } from './routes/student'
 import { Route as StudentsRouteImport } from './routes/students'
+import { Route as CoursesPythonBeginnerRouteImport } from './routes/courses_.python-beginner'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as ParentAttendanceRouteImport } from './routes/parent_.attendance'
+import { Route as ParentChildrenRouteImport } from './routes/parent_.children'
+import { Route as ParentHomeworkRouteImport } from './routes/parent_.homework'
+import { Route as ParentLessonBalanceRouteImport } from './routes/parent_.lesson-balance'
+import { Route as ParentLessonReportsRouteImport } from './routes/parent_.lesson-reports'
+import { Route as ParentPortfolioRouteImport } from './routes/parent_.portfolio'
+import { Route as ParentProgressReportsRouteImport } from './routes/parent_.progress-reports'
+import { Route as ParentScheduleRouteImport } from './routes/parent_.schedule'
+import { Route as StudentCoursesRouteImport } from './routes/student_.courses'
+import { Route as StudentHomeworkRouteImport } from './routes/student_.homework'
+import { Route as StudentHubRouteImport } from './routes/student_.hub'
+import { Route as StudentLessonHistoryRouteImport } from './routes/student_.lesson-history'
+import { Route as StudentPortfolioRouteImport } from './routes/student_.portfolio'
+import { Route as StudentProgressRouteImport } from './routes/student_.progress'
+import { Route as StudentScheduleRouteImport } from './routes/student_.schedule'
 import { Route as StudentsIdRouteImport } from './routes/students.$id'
+import { Route as ApiPublicAssessmentsDispatchRouteImport } from './routes/api/public/assessments/dispatch'
+import { Route as ApiPublicEmailDispatchRouteImport } from './routes/api/public/email/dispatch'
 import { Route as ApiPublicTelegramDispatchRouteImport } from './routes/api/public/telegram/dispatch'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
 
@@ -80,6 +99,11 @@ const PaymentsRoute = PaymentsRouteImport.update({
   path: '/payments',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PortfoliosRoute = PortfoliosRouteImport.update({
+  id: '/portfolios',
+  path: '/portfolios',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProgressRoute = ProgressRouteImport.update({
   id: '/progress',
   path: '/progress',
@@ -110,15 +134,106 @@ const StudentsRoute = StudentsRouteImport.update({
   path: '/students',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CoursesPythonBeginnerRoute = CoursesPythonBeginnerRouteImport.update({
+  id: '/courses_/python-beginner',
+  path: '/courses/python-beginner',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ParentAttendanceRoute = ParentAttendanceRouteImport.update({
+  id: '/parent_/attendance',
+  path: '/parent/attendance',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ParentChildrenRoute = ParentChildrenRouteImport.update({
+  id: '/parent_/children',
+  path: '/parent/children',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ParentHomeworkRoute = ParentHomeworkRouteImport.update({
+  id: '/parent_/homework',
+  path: '/parent/homework',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ParentLessonBalanceRoute = ParentLessonBalanceRouteImport.update({
+  id: '/parent_/lesson-balance',
+  path: '/parent/lesson-balance',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ParentLessonReportsRoute = ParentLessonReportsRouteImport.update({
+  id: '/parent_/lesson-reports',
+  path: '/parent/lesson-reports',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ParentPortfolioRoute = ParentPortfolioRouteImport.update({
+  id: '/parent_/portfolio',
+  path: '/parent/portfolio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ParentProgressReportsRoute = ParentProgressReportsRouteImport.update({
+  id: '/parent_/progress-reports',
+  path: '/parent/progress-reports',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ParentScheduleRoute = ParentScheduleRouteImport.update({
+  id: '/parent_/schedule',
+  path: '/parent/schedule',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StudentCoursesRoute = StudentCoursesRouteImport.update({
+  id: '/student_/courses',
+  path: '/student/courses',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StudentHomeworkRoute = StudentHomeworkRouteImport.update({
+  id: '/student_/homework',
+  path: '/student/homework',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StudentHubRoute = StudentHubRouteImport.update({
+  id: '/student_/hub',
+  path: '/student/hub',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StudentLessonHistoryRoute = StudentLessonHistoryRouteImport.update({
+  id: '/student_/lesson-history',
+  path: '/student/lesson-history',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StudentPortfolioRoute = StudentPortfolioRouteImport.update({
+  id: '/student_/portfolio',
+  path: '/student/portfolio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StudentProgressRoute = StudentProgressRouteImport.update({
+  id: '/student_/progress',
+  path: '/student/progress',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StudentScheduleRoute = StudentScheduleRouteImport.update({
+  id: '/student_/schedule',
+  path: '/student/schedule',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StudentsIdRoute = StudentsIdRouteImport.update({
   id: '/$id',
   path: '/$id',
   getParentRoute: () => StudentsRoute,
+} as any)
+const ApiPublicAssessmentsDispatchRoute =
+  ApiPublicAssessmentsDispatchRouteImport.update({
+    id: '/api/public/assessments/dispatch',
+    path: '/api/public/assessments/dispatch',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicEmailDispatchRoute = ApiPublicEmailDispatchRouteImport.update({
+  id: '/api/public/email/dispatch',
+  path: '/api/public/email/dispatch',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicTelegramDispatchRoute =
   ApiPublicTelegramDispatchRouteImport.update({
@@ -144,14 +259,33 @@ export interface FileRoutesByFullPath {
   '/parent': typeof ParentRoute
   '/parents': typeof ParentsRoute
   '/payments': typeof PaymentsRoute
+  '/portfolios': typeof PortfoliosRoute
   '/progress': typeof ProgressRoute
   '/reports': typeof ReportsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/student': typeof StudentRoute
   '/students': typeof StudentsRouteWithChildren
+  '/courses/python-beginner': typeof CoursesPythonBeginnerRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/parent/attendance': typeof ParentAttendanceRoute
+  '/parent/children': typeof ParentChildrenRoute
+  '/parent/homework': typeof ParentHomeworkRoute
+  '/parent/lesson-balance': typeof ParentLessonBalanceRoute
+  '/parent/lesson-reports': typeof ParentLessonReportsRoute
+  '/parent/portfolio': typeof ParentPortfolioRoute
+  '/parent/progress-reports': typeof ParentProgressReportsRoute
+  '/parent/schedule': typeof ParentScheduleRoute
+  '/student/courses': typeof StudentCoursesRoute
+  '/student/homework': typeof StudentHomeworkRoute
+  '/student/hub': typeof StudentHubRoute
+  '/student/lesson-history': typeof StudentLessonHistoryRoute
+  '/student/portfolio': typeof StudentPortfolioRoute
+  '/student/progress': typeof StudentProgressRoute
+  '/student/schedule': typeof StudentScheduleRoute
   '/students/$id': typeof StudentsIdRoute
+  '/api/public/assessments/dispatch': typeof ApiPublicAssessmentsDispatchRoute
+  '/api/public/email/dispatch': typeof ApiPublicEmailDispatchRoute
   '/api/public/telegram/dispatch': typeof ApiPublicTelegramDispatchRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
@@ -166,14 +300,33 @@ export interface FileRoutesByTo {
   '/parent': typeof ParentRoute
   '/parents': typeof ParentsRoute
   '/payments': typeof PaymentsRoute
+  '/portfolios': typeof PortfoliosRoute
   '/progress': typeof ProgressRoute
   '/reports': typeof ReportsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/student': typeof StudentRoute
   '/students': typeof StudentsRouteWithChildren
+  '/courses/python-beginner': typeof CoursesPythonBeginnerRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/parent/attendance': typeof ParentAttendanceRoute
+  '/parent/children': typeof ParentChildrenRoute
+  '/parent/homework': typeof ParentHomeworkRoute
+  '/parent/lesson-balance': typeof ParentLessonBalanceRoute
+  '/parent/lesson-reports': typeof ParentLessonReportsRoute
+  '/parent/portfolio': typeof ParentPortfolioRoute
+  '/parent/progress-reports': typeof ParentProgressReportsRoute
+  '/parent/schedule': typeof ParentScheduleRoute
+  '/student/courses': typeof StudentCoursesRoute
+  '/student/homework': typeof StudentHomeworkRoute
+  '/student/hub': typeof StudentHubRoute
+  '/student/lesson-history': typeof StudentLessonHistoryRoute
+  '/student/portfolio': typeof StudentPortfolioRoute
+  '/student/progress': typeof StudentProgressRoute
+  '/student/schedule': typeof StudentScheduleRoute
   '/students/$id': typeof StudentsIdRoute
+  '/api/public/assessments/dispatch': typeof ApiPublicAssessmentsDispatchRoute
+  '/api/public/email/dispatch': typeof ApiPublicEmailDispatchRoute
   '/api/public/telegram/dispatch': typeof ApiPublicTelegramDispatchRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
@@ -189,14 +342,33 @@ export interface FileRoutesById {
   '/parent': typeof ParentRoute
   '/parents': typeof ParentsRoute
   '/payments': typeof PaymentsRoute
+  '/portfolios': typeof PortfoliosRoute
   '/progress': typeof ProgressRoute
   '/reports': typeof ReportsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/student': typeof StudentRoute
   '/students': typeof StudentsRouteWithChildren
+  '/courses_/python-beginner': typeof CoursesPythonBeginnerRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/parent_/attendance': typeof ParentAttendanceRoute
+  '/parent_/children': typeof ParentChildrenRoute
+  '/parent_/homework': typeof ParentHomeworkRoute
+  '/parent_/lesson-balance': typeof ParentLessonBalanceRoute
+  '/parent_/lesson-reports': typeof ParentLessonReportsRoute
+  '/parent_/portfolio': typeof ParentPortfolioRoute
+  '/parent_/progress-reports': typeof ParentProgressReportsRoute
+  '/parent_/schedule': typeof ParentScheduleRoute
+  '/student_/courses': typeof StudentCoursesRoute
+  '/student_/homework': typeof StudentHomeworkRoute
+  '/student_/hub': typeof StudentHubRoute
+  '/student_/lesson-history': typeof StudentLessonHistoryRoute
+  '/student_/portfolio': typeof StudentPortfolioRoute
+  '/student_/progress': typeof StudentProgressRoute
+  '/student_/schedule': typeof StudentScheduleRoute
   '/students/$id': typeof StudentsIdRoute
+  '/api/public/assessments/dispatch': typeof ApiPublicAssessmentsDispatchRoute
+  '/api/public/email/dispatch': typeof ApiPublicEmailDispatchRoute
   '/api/public/telegram/dispatch': typeof ApiPublicTelegramDispatchRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
@@ -213,14 +385,33 @@ export interface FileRouteTypes {
     | '/parent'
     | '/parents'
     | '/payments'
+    | '/portfolios'
     | '/progress'
     | '/reports'
     | '/reset-password'
     | '/settings'
     | '/student'
     | '/students'
+    | '/courses/python-beginner'
     | '/invite/$token'
+    | '/parent/attendance'
+    | '/parent/children'
+    | '/parent/homework'
+    | '/parent/lesson-balance'
+    | '/parent/lesson-reports'
+    | '/parent/portfolio'
+    | '/parent/progress-reports'
+    | '/parent/schedule'
+    | '/student/courses'
+    | '/student/homework'
+    | '/student/hub'
+    | '/student/lesson-history'
+    | '/student/portfolio'
+    | '/student/progress'
+    | '/student/schedule'
     | '/students/$id'
+    | '/api/public/assessments/dispatch'
+    | '/api/public/email/dispatch'
     | '/api/public/telegram/dispatch'
     | '/api/public/telegram/webhook'
   fileRoutesByTo: FileRoutesByTo
@@ -235,14 +426,33 @@ export interface FileRouteTypes {
     | '/parent'
     | '/parents'
     | '/payments'
+    | '/portfolios'
     | '/progress'
     | '/reports'
     | '/reset-password'
     | '/settings'
     | '/student'
     | '/students'
+    | '/courses/python-beginner'
     | '/invite/$token'
+    | '/parent/attendance'
+    | '/parent/children'
+    | '/parent/homework'
+    | '/parent/lesson-balance'
+    | '/parent/lesson-reports'
+    | '/parent/portfolio'
+    | '/parent/progress-reports'
+    | '/parent/schedule'
+    | '/student/courses'
+    | '/student/homework'
+    | '/student/hub'
+    | '/student/lesson-history'
+    | '/student/portfolio'
+    | '/student/progress'
+    | '/student/schedule'
     | '/students/$id'
+    | '/api/public/assessments/dispatch'
+    | '/api/public/email/dispatch'
     | '/api/public/telegram/dispatch'
     | '/api/public/telegram/webhook'
   id:
@@ -257,14 +467,33 @@ export interface FileRouteTypes {
     | '/parent'
     | '/parents'
     | '/payments'
+    | '/portfolios'
     | '/progress'
     | '/reports'
     | '/reset-password'
     | '/settings'
     | '/student'
     | '/students'
+    | '/courses_/python-beginner'
     | '/invite/$token'
+    | '/parent_/attendance'
+    | '/parent_/children'
+    | '/parent_/homework'
+    | '/parent_/lesson-balance'
+    | '/parent_/lesson-reports'
+    | '/parent_/portfolio'
+    | '/parent_/progress-reports'
+    | '/parent_/schedule'
+    | '/student_/courses'
+    | '/student_/homework'
+    | '/student_/hub'
+    | '/student_/lesson-history'
+    | '/student_/portfolio'
+    | '/student_/progress'
+    | '/student_/schedule'
     | '/students/$id'
+    | '/api/public/assessments/dispatch'
+    | '/api/public/email/dispatch'
     | '/api/public/telegram/dispatch'
     | '/api/public/telegram/webhook'
   fileRoutesById: FileRoutesById
@@ -280,13 +509,32 @@ export interface RootRouteChildren {
   ParentRoute: typeof ParentRoute
   ParentsRoute: typeof ParentsRoute
   PaymentsRoute: typeof PaymentsRoute
+  PortfoliosRoute: typeof PortfoliosRoute
   ProgressRoute: typeof ProgressRoute
   ReportsRoute: typeof ReportsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SettingsRoute: typeof SettingsRoute
   StudentRoute: typeof StudentRoute
   StudentsRoute: typeof StudentsRouteWithChildren
+  CoursesPythonBeginnerRoute: typeof CoursesPythonBeginnerRoute
   InviteTokenRoute: typeof InviteTokenRoute
+  ParentAttendanceRoute: typeof ParentAttendanceRoute
+  ParentChildrenRoute: typeof ParentChildrenRoute
+  ParentHomeworkRoute: typeof ParentHomeworkRoute
+  ParentLessonBalanceRoute: typeof ParentLessonBalanceRoute
+  ParentLessonReportsRoute: typeof ParentLessonReportsRoute
+  ParentPortfolioRoute: typeof ParentPortfolioRoute
+  ParentProgressReportsRoute: typeof ParentProgressReportsRoute
+  ParentScheduleRoute: typeof ParentScheduleRoute
+  StudentCoursesRoute: typeof StudentCoursesRoute
+  StudentHomeworkRoute: typeof StudentHomeworkRoute
+  StudentHubRoute: typeof StudentHubRoute
+  StudentLessonHistoryRoute: typeof StudentLessonHistoryRoute
+  StudentPortfolioRoute: typeof StudentPortfolioRoute
+  StudentProgressRoute: typeof StudentProgressRoute
+  StudentScheduleRoute: typeof StudentScheduleRoute
+  ApiPublicAssessmentsDispatchRoute: typeof ApiPublicAssessmentsDispatchRoute
+  ApiPublicEmailDispatchRoute: typeof ApiPublicEmailDispatchRoute
   ApiPublicTelegramDispatchRoute: typeof ApiPublicTelegramDispatchRoute
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
 }
@@ -363,6 +611,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PaymentsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/portfolios': {
+      id: '/portfolios'
+      path: '/portfolios'
+      fullPath: '/portfolios'
+      preLoaderRoute: typeof PortfoliosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/progress': {
       id: '/progress'
       path: '/progress'
@@ -405,11 +660,123 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudentsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/courses_/python-beginner': {
+      id: '/courses_/python-beginner'
+      path: '/courses/python-beginner'
+      fullPath: '/courses/python-beginner'
+      preLoaderRoute: typeof CoursesPythonBeginnerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/invite/$token': {
       id: '/invite/$token'
       path: '/invite/$token'
       fullPath: '/invite/$token'
       preLoaderRoute: typeof InviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/parent_/attendance': {
+      id: '/parent_/attendance'
+      path: '/parent/attendance'
+      fullPath: '/parent/attendance'
+      preLoaderRoute: typeof ParentAttendanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/parent_/children': {
+      id: '/parent_/children'
+      path: '/parent/children'
+      fullPath: '/parent/children'
+      preLoaderRoute: typeof ParentChildrenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/parent_/homework': {
+      id: '/parent_/homework'
+      path: '/parent/homework'
+      fullPath: '/parent/homework'
+      preLoaderRoute: typeof ParentHomeworkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/parent_/lesson-balance': {
+      id: '/parent_/lesson-balance'
+      path: '/parent/lesson-balance'
+      fullPath: '/parent/lesson-balance'
+      preLoaderRoute: typeof ParentLessonBalanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/parent_/lesson-reports': {
+      id: '/parent_/lesson-reports'
+      path: '/parent/lesson-reports'
+      fullPath: '/parent/lesson-reports'
+      preLoaderRoute: typeof ParentLessonReportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/parent_/portfolio': {
+      id: '/parent_/portfolio'
+      path: '/parent/portfolio'
+      fullPath: '/parent/portfolio'
+      preLoaderRoute: typeof ParentPortfolioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/parent_/progress-reports': {
+      id: '/parent_/progress-reports'
+      path: '/parent/progress-reports'
+      fullPath: '/parent/progress-reports'
+      preLoaderRoute: typeof ParentProgressReportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/parent_/schedule': {
+      id: '/parent_/schedule'
+      path: '/parent/schedule'
+      fullPath: '/parent/schedule'
+      preLoaderRoute: typeof ParentScheduleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/student_/courses': {
+      id: '/student_/courses'
+      path: '/student/courses'
+      fullPath: '/student/courses'
+      preLoaderRoute: typeof StudentCoursesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/student_/homework': {
+      id: '/student_/homework'
+      path: '/student/homework'
+      fullPath: '/student/homework'
+      preLoaderRoute: typeof StudentHomeworkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/student_/hub': {
+      id: '/student_/hub'
+      path: '/student/hub'
+      fullPath: '/student/hub'
+      preLoaderRoute: typeof StudentHubRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/student_/lesson-history': {
+      id: '/student_/lesson-history'
+      path: '/student/lesson-history'
+      fullPath: '/student/lesson-history'
+      preLoaderRoute: typeof StudentLessonHistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/student_/portfolio': {
+      id: '/student_/portfolio'
+      path: '/student/portfolio'
+      fullPath: '/student/portfolio'
+      preLoaderRoute: typeof StudentPortfolioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/student_/progress': {
+      id: '/student_/progress'
+      path: '/student/progress'
+      fullPath: '/student/progress'
+      preLoaderRoute: typeof StudentProgressRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/student_/schedule': {
+      id: '/student_/schedule'
+      path: '/student/schedule'
+      fullPath: '/student/schedule'
+      preLoaderRoute: typeof StudentScheduleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/students/$id': {
@@ -418,6 +785,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/students/$id'
       preLoaderRoute: typeof StudentsIdRouteImport
       parentRoute: typeof StudentsRoute
+    }
+    '/api/public/assessments/dispatch': {
+      id: '/api/public/assessments/dispatch'
+      path: '/api/public/assessments/dispatch'
+      fullPath: '/api/public/assessments/dispatch'
+      preLoaderRoute: typeof ApiPublicAssessmentsDispatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/email/dispatch': {
+      id: '/api/public/email/dispatch'
+      path: '/api/public/email/dispatch'
+      fullPath: '/api/public/email/dispatch'
+      preLoaderRoute: typeof ApiPublicEmailDispatchRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/telegram/dispatch': {
       id: '/api/public/telegram/dispatch'
@@ -459,13 +840,32 @@ const rootRouteChildren: RootRouteChildren = {
   ParentRoute: ParentRoute,
   ParentsRoute: ParentsRoute,
   PaymentsRoute: PaymentsRoute,
+  PortfoliosRoute: PortfoliosRoute,
   ProgressRoute: ProgressRoute,
   ReportsRoute: ReportsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SettingsRoute: SettingsRoute,
   StudentRoute: StudentRoute,
   StudentsRoute: StudentsRouteWithChildren,
+  CoursesPythonBeginnerRoute: CoursesPythonBeginnerRoute,
   InviteTokenRoute: InviteTokenRoute,
+  ParentAttendanceRoute: ParentAttendanceRoute,
+  ParentChildrenRoute: ParentChildrenRoute,
+  ParentHomeworkRoute: ParentHomeworkRoute,
+  ParentLessonBalanceRoute: ParentLessonBalanceRoute,
+  ParentLessonReportsRoute: ParentLessonReportsRoute,
+  ParentPortfolioRoute: ParentPortfolioRoute,
+  ParentProgressReportsRoute: ParentProgressReportsRoute,
+  ParentScheduleRoute: ParentScheduleRoute,
+  StudentCoursesRoute: StudentCoursesRoute,
+  StudentHomeworkRoute: StudentHomeworkRoute,
+  StudentHubRoute: StudentHubRoute,
+  StudentLessonHistoryRoute: StudentLessonHistoryRoute,
+  StudentPortfolioRoute: StudentPortfolioRoute,
+  StudentProgressRoute: StudentProgressRoute,
+  StudentScheduleRoute: StudentScheduleRoute,
+  ApiPublicAssessmentsDispatchRoute: ApiPublicAssessmentsDispatchRoute,
+  ApiPublicEmailDispatchRoute: ApiPublicEmailDispatchRoute,
   ApiPublicTelegramDispatchRoute: ApiPublicTelegramDispatchRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
 }

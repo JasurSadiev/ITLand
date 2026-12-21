@@ -8,6 +8,7 @@ const records = vi.hoisted(() => {
   const report = (id: string, student_id: string, published_at: string | null, comments: string) => ({ id, student_id, published_at, comments, cycle_number: 1, conducted_lessons: 5, course_ids: ["coding"], period_start: "2026-06-01", period_end: "2026-06-20", topics_covered: ["Loops"], skills_acquired: ["Problem solving"], projects_completed: ["Game"], strengths: "Creative ideas", areas_for_improvement: "", recommendations: "Keep practicing", next_objectives: "Learn functions" });
   return { first, second, workspace: { role: "parent", session: { user: { id: "parent-user" } }, students: [first, second, other], parents: [{ profile_id: "parent-user", children: [first, second] }], courses: [{ id: "coding", name: "Creative Coding" }], reports: [report("r1", "first", "2026-06-02", "Great effort"), report("r2", "second", "2026-06-03", "Wonderful work"), report("r3", "other", "2026-06-02", "Private report"), report("r4", "first", null, "Draft report")] } };
 });
+vi.mock("@/components/course-assessments", () => ({ FamilyAssessments: () => null }));
 vi.mock("@/components/workspace", () => ({ useWorkspace: () => records.workspace }));
 vi.mock("@/components/family-shell", () => ({ FamilyShell: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 vi.mock("@/components/report-download", () => ({ ReportDownload: ({ report }: { report: { id: string } }) => <button>Download {report.id}</button> }));
