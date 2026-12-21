@@ -1,33 +1,19 @@
-<!-- LOVABLE:BEGIN -->
 > [!IMPORTANT]
-> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
-> published git history — force pushing, or rebasing/amending/squashing commits
-> that are already pushed — as it rewrites history on Lovable's side and the
-> user will likely lose their project history.
->
-> Commits you push to the connected branch sync back to Lovable and show up in
-> the editor, so keep the branch in a working state.
+> Avoid rewriting published git history. Keep the current branch in a working state.
 
-## What Lovable manages
+## Project infrastructure
 
-Rules outside this block are the project's own. Change the pieces below in
-Lovable, not by hand. With the [Lovable MCP](https://mcp.lovable.dev)
-connected, `send_message` asks Lovable to do it; otherwise ask the user to
-use the editor.
+The owner has moved to a standalone Supabase project and no longer has access to Lovable. Database changes should be reviewed, tested, and applied to the connected Supabase project; keep a reproducible SQL artifact under `setup/`. Do not assume Lovable access.
 
-- **Database.** Do not add or edit `supabase/migrations/` or `drizzle/`.
-  Ask Lovable to change the schema.
+## Other safeguards
+
+Follow the safeguards below for generated files, integrations, and secrets.
+
+- **Database.** Do not hand-edit `supabase/migrations/` or `drizzle/`; use the connected Supabase migration workflow and keep SQL artifacts under `setup/`.
 - **Generated files.** Do not edit a file whose header says it is automatically
   generated.
-- **AI gateway.** Keep model calls on Lovable's gateway, and keep
-  `LOVABLE_API_KEY` out of browser code.
-- **Connectors.** Lovable provides native connectors. `list_connectors` shows
-  which are enabled; `add_connector` only returns the dashboard link. When a
-  connector is enabled, calls go through the connector gateway and need
-  `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
-  own key and store it in Secrets.
-- **Secrets.** Lovable manages them. Do not put secret values in the repo.
-<!-- LOVABLE:END -->
+- **AI and connectors.** Keep credentials and model calls server-side; use the project's configured gateways and connected services.
+- **Secrets.** Use the connected infrastructure's secret management. Do not put secret values in the repo.
 
 - ITLand uses a single shared workspace provider for session-scoped school data and a clearly labelled demo fallback when signed out; privileged workflows always use protected server functions and database RPCs so preview interactions never bypass RLS.
 - Family edits use a protected server function and an atomic teacher-only RPC, so parent details and child connections cannot partially save or duplicate records.
@@ -43,3 +29,8 @@ use the editor.
 - Direct reads of teacher availability tables are teacher-only; families obtain bookable times through the authorized lesson-slot RPC so private exception notes and blocked-period reasons stay hidden.
 - Messaging uses separate student-scoped teacher–parent and teacher–student conversations; trusted RPCs validate the exact linked participant, and message retries retain their identifiers to prevent duplicate sends.
 - Telegram credentials stay server-only; delivery uses the connector gateway and durable notification mapping, and incoming replies require a verified webhook secret and a connected private teacher chat before posting.
+
+- Hub interactions use authenticated RPCs: only linked students may interact with public projects; teachers can moderate comments, including after a project becomes private.
+
+- Python project code is untrusted. Execute it only in the opaque-origin, network-blocked disposable worker sandbox; never pass session credentials or workspace records to it.
+- Assessment answer keys and teacher solutions must never be bundled into student code or committed from the local `preview/` draft into this public repository. The assessment schema uses teacher-supplied private keys and server-side scoring. Result emails are queued separately, require verified recipient addresses, and must never expose scores or student details in the message.

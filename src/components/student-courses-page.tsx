@@ -1,0 +1,25 @@
+import { FamilyAssessments } from "@/components/course-assessments";
+import { BookOpen, Clock3, GraduationCap, Layers3 } from "lucide-react";
+import { FamilyShell } from "@/components/family-shell";
+import { useWorkspace } from "@/components/workspace";
+import { formatDate } from "@/lib/format";
+
+const tones: Record<string, string> = {
+  emerald: "bg-accent text-accent-foreground", amber: "bg-warning text-warning-foreground", blue: "bg-info text-info-foreground", violet: "bg-secondary text-secondary-foreground", rose: "bg-muted text-foreground",
+};
+
+export function StudentCoursesPage() {
+  const { students, session, courses, enrollments } = useWorkspace();
+  const student = session ? students.find((item) => item.profile_id === session.user.id) : undefined;
+  const ownEnrollments = student ? enrollments.filter((item) => item.student_id === student.id).sort((a, b) => Number(b.active) - Number(a.active) || b.started_at.localeCompare(a.started_at)) : [];
+
+  return <FamilyShell variant="student" activePage="My courses">
+    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-xs font-semibold text-primary">STUDENT CABINET</p><h1 className="mt-2 font-display text-3xl font-bold tracking-[-0.04em]">My courses</h1><p className="mt-2 text-sm text-muted-foreground">Explore your courses and see how far you’ve come.</p></div>{student && <span className="inline-flex w-fit items-center gap-2 rounded-full bg-secondary px-4 py-2 text-xs font-semibold text-secondary-foreground"><Layers3 className="size-4" />{ownEnrollments.length} {ownEnrollments.length === 1 ? "course" : "courses"}</span>}</div>
+    {!student ? <section className="mt-7 rounded-2xl border bg-card p-12 text-center shadow-soft"><GraduationCap className="mx-auto size-8 text-muted-foreground" /><h2 className="mt-4 font-display text-lg font-bold">No student profile linked yet</h2><p className="mt-2 text-sm text-muted-foreground">Ask your teacher to connect your student account.</p></section> : ownEnrollments.length === 0 ? <section className="mt-7 rounded-2xl border bg-card p-12 text-center shadow-soft"><BookOpen className="mx-auto size-8 text-muted-foreground" /><h2 className="mt-4 font-display text-lg font-bold">No courses yet</h2><p className="mt-2 text-sm text-muted-foreground">Your courses will appear here once your teacher enrolls you.</p></section> : <div className="mt-7 grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3">{ownEnrollments.map((enrollment, index) => {
+      const course = courses.find((item) => item.id === enrollment.course_id);
+      const progress = Math.max(0, Math.min(100, enrollment.progress_percent));
+      return <article key={enrollment.id} className="overflow-hidden rounded-2xl border bg-card shadow-soft"><div className={`relative h-32 ${tones[course?.color ?? ""] ?? "bg-secondary text-secondary-foreground"}`}><span className="absolute left-5 top-5 rounded-full bg-card/70 px-2.5 py-1 text-[10px] font-bold backdrop-blur">{course?.category || "Course"}</span><BookOpen className="absolute bottom-5 right-5 size-12 opacity-20" strokeWidth={1.3} /><span className="absolute bottom-4 left-5 font-display text-5xl font-bold opacity-10">{String(index + 1).padStart(2, "0")}</span></div><div className="p-5"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="break-words font-display text-lg font-bold tracking-tight">{course?.name ?? "Course details unavailable"}</h2>{course && <p className="mt-1 text-[11px] font-semibold text-muted-foreground">{course.difficulty_level}</p>}</div><span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${enrollment.active ? "bg-success text-success-foreground" : "bg-muted text-muted-foreground"}`}>{enrollment.active ? "Active" : "Inactive"}</span></div><p className="mt-4 min-h-10 whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">{course ? course.description || "Your teacher will share more about this course." : "This course is not currently available. Ask your teacher for details."}</p><div className="mt-5"><div className="flex items-center justify-between gap-3 text-xs"><span className="font-semibold">Course progress</span><span className="font-bold text-primary">{enrollment.progress_percent}%</span></div><div role="progressbar" aria-label={`${course?.name ?? "Course"} progress`} aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} className="mt-2 h-2 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} /></div></div><div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-4 text-[11px] text-muted-foreground">{course && <span className="flex items-center gap-1.5"><Clock3 className="size-3.5" />{course.estimated_hours} hours estimated</span>}<span>Started {formatDate(/^\d{4}-\d{2}-\d{2}$/.test(enrollment.started_at) ? `${enrollment.started_at}T00:00:00` : enrollment.started_at)}</span></div></div></article>;
+    })}</div>}
+    {student && <FamilyAssessments variant="student" />}
+  </FamilyShell>;
+}

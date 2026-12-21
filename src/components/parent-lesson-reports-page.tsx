@@ -1,0 +1,33 @@
+import { useState } from "react";
+import { BookOpen, ChevronDown, FileText, Sparkles } from "lucide-react";
+import { FamilyShell } from "@/components/family-shell";
+import { useWorkspace } from "@/components/workspace";
+import { formatDate } from "@/lib/format";
+
+export function ParentLessonReportsPage() {
+  const { students: accessibleStudents, parents, session, role, lessons, courses, lessonReports } = useWorkspace();
+  const students = role === "parent" ? accessibleStudents.filter((student) => parents.some((parent) => parent.profile_id === session?.user.id && parent.children.some((child) => child.id === student.id))) : accessibleStudents;
+  const [childId, setChildId] = useState("all");
+  const visible = lessonReports.flatMap((report) => {
+    if (!report.published_at) return [];
+    const lesson = lessons.find((item) => item.id === report.lesson_id);
+    const student = students.find((item) => item.id === lesson?.student_id);
+    if (!lesson || !student || (childId !== "all" && student.id !== childId)) return [];
+    return [{ report, lesson, student, course: courses.find((item) => item.id === lesson.course_id) }];
+  }).sort((a, b) => b.lesson.scheduled_start_at.localeCompare(a.lesson.scheduled_start_at));
+
+  return <FamilyShell variant="parent" activePage="Lesson reports">
+    <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end"><div><p className="text-xs font-semibold text-primary">FAMILY CABINET</p><h1 className="mt-2 font-display text-3xl font-bold tracking-[-0.04em]">Lesson reports</h1><p className="mt-2 text-sm text-muted-foreground">See what your children learned in each lesson.</p></div>
+      {students.length > 0 && <label className="relative flex min-w-64 items-center gap-3 rounded-2xl border bg-card p-3 shadow-soft"><span className="grid size-10 place-items-center rounded-full bg-accent text-accent-foreground"><FileText className="size-4" /></span><span className="flex-1"><span className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Viewing reports</span><select aria-label="Viewing reports" value={childId} onChange={(event) => setChildId(event.target.value)} className="w-full appearance-none bg-transparent pr-5 text-sm font-bold outline-none"><option value="all">All children</option>{students.map((student) => <option key={student.id} value={student.id}>{student.full_name}</option>)}</select></span><ChevronDown className="pointer-events-none absolute right-3 size-4 text-muted-foreground" /></label>}</div>
+    {students.length === 0 ? <section className="mt-7 rounded-2xl border bg-card p-12 text-center shadow-soft"><FileText className="mx-auto size-8 text-muted-foreground" /><h2 className="mt-4 font-display text-lg font-bold">No linked children yet</h2><p className="mt-2 text-sm text-muted-foreground">Ask your teacher to connect a student to your account.</p></section> : <section className="mt-7 overflow-hidden rounded-2xl border bg-card shadow-soft"><div className="flex items-center justify-between gap-3 border-b px-5 py-4 md:px-6"><div><h2 className="font-display text-base font-bold">Published lesson reports</h2><p className="mt-1 text-xs text-muted-foreground">Updates shared by your teacher after each lesson.</p></div><span className="rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">{visible.length} {visible.length === 1 ? "report" : "reports"}</span></div>
+      {visible.length === 0 ? <div className="p-12 text-center"><BookOpen className="mx-auto size-8 text-muted-foreground" /><h3 className="mt-4 text-sm font-bold">No published lesson reports yet</h3><p className="mt-2 text-xs text-muted-foreground">Reports will appear here when your teacher shares them.</p></div> : <div className="divide-y">{visible.map(({ report, lesson, student, course }) => <details key={report.id} className="group"><summary className="flex cursor-pointer list-none items-center gap-4 p-5 marker:content-none md:px-6"><span className="grid size-12 shrink-0 place-items-center rounded-xl bg-secondary text-secondary-foreground"><FileText className="size-5" /></span><span className="min-w-0 flex-1"><span className="block break-words text-sm font-bold">{course?.name ?? "Lesson"}</span><span className="mt-1 block text-xs font-semibold text-primary">{student.full_name}</span><span className="mt-1 block text-xs text-muted-foreground">{formatDate(lesson.scheduled_start_at, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span></span><span className="hidden text-xs font-semibold text-muted-foreground sm:block">View report</span><ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" /></summary><div className="space-y-5 border-t bg-secondary/20 p-5 md:px-6">
+        {report.topics_covered.length > 0 && <div><h3 className="text-xs font-bold">Topics covered</h3><div className="mt-2 flex flex-wrap gap-2">{report.topics_covered.map((topic, index) => <span key={`${topic}-${index}`} className="rounded-full bg-card px-3 py-1 text-xs text-card-foreground">{topic}</span>)}</div></div>}
+        {report.activities_completed && <div><h3 className="text-xs font-bold">Activities completed</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{report.activities_completed}</p></div>}
+        {report.skills_learned.length > 0 && <div><h3 className="flex items-center gap-1.5 text-xs font-bold"><Sparkles className="size-3.5 text-primary" />Skills learned</h3><div className="mt-2 flex flex-wrap gap-2">{report.skills_learned.map((skill, index) => <span key={`${skill}-${index}`} className="rounded-full bg-accent px-3 py-1 text-xs text-accent-foreground">{skill}</span>)}</div></div>}
+        {report.achievements && <div><h3 className="text-xs font-bold">Achievements</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{report.achievements}</p></div>}
+        {report.performance && <div><h3 className="text-xs font-bold">Performance</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{report.performance}</p></div>}
+        {report.comments && <div><h3 className="text-xs font-bold">Teacher’s comments</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{report.comments}</p></div>}
+        {!report.topics_covered.length && !report.activities_completed && !report.skills_learned.length && !report.achievements && !report.performance && !report.comments && <p className="text-sm text-muted-foreground">No additional details were shared for this lesson.</p>}
+      </div></details>)}</div>}</section>}
+  </FamilyShell>;
+}

@@ -1,0 +1,49 @@
+import { useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { Download, FileText, Plus, Send } from "lucide-react";
+import { toast } from "sonner";
+import { AppShell, PageTitle } from "@/components/app-shell";
+import { useWorkspace } from "@/components/workspace";
+import { reportCycles } from "@/lib/school-records";
+import { saveProgressReport } from "@/lib/learning.functions";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { ReportDownload } from "@/components/report-download";
+import { formatDate } from "@/lib/format";
+
+export const Route = createFileRoute("/progress")({ head: () => ({ meta: [{ title: "Progress Reports · ITLand" }, { name: "description", content: "Five-lesson parent reports with skills, strengths, recommendations, and next objectives." }, { property: "og:title", content: "Progress Reports · ITLand" }, { property: "og:description", content: "Turn five lessons into a meaningful family update." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }), component: ProgressPage });
+const empty = { strengths: "", improvements: "", recommendations: "", objectives: "", comments: "" };
+function ProgressPage() {
+  const { students, lessons, reports, isDemo, refresh, role, loading } = useWorkspace();
+  const save = useServerFn(saveProgressReport);
+  const [open, setOpen] = useState(false), [saving, setSaving] = useState(false);
+  const [selected, setSelected] = useState(""), [cycle, setCycle] = useState(1), [report, setReport] = useState(empty);
+  const [viewId, setViewId] = useState<string | null>(null);
+  const viewing = reports.find((item) => item.id === viewId);
+  const canManage = isDemo || role === "admin";
+  const cycles = students.flatMap((student) => reportCycles(lessons, student.id).map((item) => ({ ...item, student, saved: reports.find((row) => row.student_id === student.id && row.cycle_number === item.cycle) })));
+  const due = cycles.filter((item) => item.lessons.length === 5 && !item.saved?.published_at);
+  const edit = (studentId: string, nextCycle: number) => {
+    const existing = reports.find((row) => row.student_id === studentId && row.cycle_number === nextCycle);
+    setSelected(studentId); setCycle(nextCycle); setReport(existing ? { strengths: existing.strengths ?? "", improvements: existing.areas_for_improvement ?? "", recommendations: existing.recommendations ?? "", objectives: existing.next_objectives ?? "", comments: existing.comments ?? "" } : empty); setOpen(true);
+  };
+  const submit = async (publish: boolean) => {
+    if (!selected) return;
+    if (isDemo) { toast.info("Sign in as the teacher to save a report"); return; }
+    setSaving(true);
+    try { await save({ data: { studentId: selected, cycle, content: report, publish } }); await refresh(); setOpen(false); toast.success(publish ? "Report published and marked as sent" : "Private draft saved"); }
+    catch (error) { toast.error(error instanceof Error ? error.message : "Could not save report"); } finally { setSaving(false); }
+  };
+  const existing = reports.find((row) => row.student_id === selected && row.cycle_number === cycle);
+  const currentCycle = reportCycles(lessons, selected).find((item) => item.cycle === cycle);
+  return <AppShell title="Progress reports"><PageTitle title="Parent progress reports" description="Five-lesson cycles and family updates." action={canManage && <Button disabled={loading || students.length === 0} onClick={() => { const first = due[0] ?? cycles.find((item) => !item.saved?.published_at) ?? cycles[0]; if (first) edit(first.student.id, first.cycle); }}><Plus className="size-4" />Create report</Button>} />
+    <section className="flex flex-wrap gap-10 border-y py-6"><div><p className="font-display text-3xl font-bold text-primary">{due.length}</p><p className="mt-1 text-sm text-muted-foreground">Reports due</p></div><div><p className="font-display text-3xl font-bold">{reports.filter((item) => item.published_at).length}</p><p className="mt-1 text-sm text-muted-foreground">Published reports</p></div></section>
+    <div className="mt-6 grid gap-5 lg:grid-cols-2">{students.map((student) => { const entries = cycles.filter((item) => item.student.id === student.id); const item = entries.find((entry) => !entry.saved?.published_at) ?? { student, cycle: (entries.at(-1)?.cycle ?? 0) + 1, lessons: [], saved: undefined }; const completed = item.lessons.length; return <article key={student.id} className="rounded-lg border bg-card p-5"><div className="flex items-start justify-between gap-3"><div><h2 className="text-sm font-bold">{student.full_name}</h2><p className="mt-1 text-xs text-muted-foreground">Report cycle {item.cycle}</p></div><span className="text-xs font-semibold text-primary">{completed === 5 ? "Ready to prepare" : "In progress"}</span></div><div className="mt-5 flex gap-1.5">{[1, 2, 3, 4, 5].map((step) => <span key={step} className={`h-2 flex-1 rounded-full ${step <= completed ? "bg-primary" : "bg-muted"}`} />)}</div><p className="mt-3 text-xs"><strong>{completed}/5 lessons completed</strong><span className="text-muted-foreground"> — {completed === 5 ? "report is due now" : `report due after ${5 - completed} more lessons`}</span></p>{canManage && <Button variant="outline" size="sm" className="mt-4" disabled={item.cycle > (entries.at(-1)?.cycle ?? 1)} onClick={() => edit(student.id, item.cycle)}>{item.saved?.status === "draft" ? "Edit draft" : completed === 5 ? "Prepare report" : "Create manually"}</Button>}</article>; })}</div>
+    <section className="mt-7 border-y"><h2 className="py-4 font-display text-lg font-bold">Report history</h2><div className="divide-y">{reports.map((item) => <div key={item.id} className="flex flex-wrap items-center gap-4 py-4"><FileText className="size-5 text-primary" /><div className="flex-1"><p className="text-sm font-bold">{students.find((student) => student.id === item.student_id)?.full_name} · Lessons {(item.cycle_number - 1) * 5 + 1}–{(item.cycle_number - 1) * 5 + item.conducted_lessons}</p><p className="mt-1 text-xs text-muted-foreground">{item.period_start ? formatDate(item.period_start) : "No conducted lessons"}{item.period_end ? ` – ${formatDate(item.period_end)}` : ""}</p></div><span className="text-xs font-semibold text-muted-foreground">{item.status.replaceAll("_", " ")}</span><Button variant="outline" size="sm" onClick={() => setViewId(item.id)}>View</Button><ReportDownload report={item}/>{canManage && <Button variant="ghost" size="sm" onClick={() => edit(item.student_id, item.cycle_number)}>Edit</Button>}</div>)}</div>{reports.length === 0 && <p className="py-8 text-sm text-muted-foreground">No saved reports yet.</p>}</section>
+    <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"><DialogHeader><DialogTitle>Five-lesson progress report</DialogTitle><DialogDescription>{students.find((student) => student.id === selected)?.full_name} · Cycle {cycle} · {currentCycle?.lessons.length ?? 0} conducted lessons</DialogDescription></DialogHeader><div className="grid gap-4"><Label>Student<select aria-label="Student" value={selected} onChange={(event) => edit(event.target.value, 1)} className="mt-2 h-10 w-full rounded-md border bg-card px-3">{students.map((student) => <option key={student.id} value={student.id}>{student.full_name}</option>)}</select></Label><Label>Cycle<select aria-label="Cycle" value={cycle} onChange={(event) => edit(selected, Number(event.target.value))} className="mt-2 h-10 w-full rounded-md border bg-card px-3">{reportCycles(lessons, selected).map((item) => <option key={item.cycle} value={item.cycle}>Cycle {item.cycle} · {item.lessons.length}/5 lessons</option>)}</select></Label>{([{ key: "strengths", label: "Strengths" }, { key: "improvements", label: "Areas for improvement" }, { key: "recommendations", label: "Teacher recommendations" }, { key: "objectives", label: "Next learning objectives" }, { key: "comments", label: "Additional comments" }] as const).map(({ key, label }) => <Label key={key}>{label}<Textarea aria-label={label} className="mt-2" value={report[key]} onChange={(event) => setReport({ ...report, [key]: event.target.value })} /></Label>)}</div><DialogFooter>{!existing?.published_at && <Button variant="outline" disabled={saving} onClick={() => void submit(false)}>Save draft</Button>}<Button disabled={saving} onClick={() => void submit(true)}><Send className="size-4" />{saving ? "Saving…" : "Publish & mark sent"}</Button></DialogFooter></DialogContent></Dialog>
+    <Dialog open={!!viewing} onOpenChange={(value) => { if (!value) setViewId(null); }}><DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"><DialogHeader><DialogTitle>{students.find((student) => student.id === viewing?.student_id)?.full_name} · Cycle {viewing?.cycle_number}</DialogTitle><DialogDescription>{viewing?.conducted_lessons} conducted lessons · {viewing?.status}</DialogDescription></DialogHeader>{[{ label: "Strengths", value: viewing?.strengths }, { label: "Areas for improvement", value: viewing?.areas_for_improvement }, { label: "Recommendations", value: viewing?.recommendations }, { label: "Next objectives", value: viewing?.next_objectives }, { label: "Comments", value: viewing?.comments }].map(({ label, value }) => value && <section key={label} className="border-t pt-3"><h3 className="text-sm font-bold">{label}</h3><p className="mt-2 whitespace-pre-wrap text-sm">{value}</p></section>)}<DialogFooter>{viewing && <ReportDownload report={viewing} />}</DialogFooter></DialogContent></Dialog>
+  </AppShell>;
+}
