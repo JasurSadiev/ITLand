@@ -13,7 +13,7 @@ describe("Workspace access without demo data", () => {
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/auth");
     expect(screen.queryByText("Private school records")).not.toBeInTheDocument();
   });
-  it.each(["/auth", "/reset-password", "/invite/example"])("keeps %s available while signed out", (path) => {
+  it.each(["/auth", "/reset-password", "/invite/example", "/verify/example"])("keeps %s available while signed out", (path) => {
     page(path);
     expect(screen.getByText("Private school records")).toBeInTheDocument();
   });

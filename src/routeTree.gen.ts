@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AnalyticsRouteImport } from './routes/analytics'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CalendarRouteImport } from './routes/calendar'
+import { Route as CertificatesRouteImport } from './routes/certificates'
 import { Route as CoursesRouteImport } from './routes/courses'
 import { Route as HomeworkRouteImport } from './routes/homework'
 import { Route as MessagesRouteImport } from './routes/messages'
@@ -44,6 +45,7 @@ import { Route as StudentPortfolioRouteImport } from './routes/student_.portfoli
 import { Route as StudentProgressRouteImport } from './routes/student_.progress'
 import { Route as StudentScheduleRouteImport } from './routes/student_.schedule'
 import { Route as StudentsIdRouteImport } from './routes/students.$id'
+import { Route as VerifyIdRouteImport } from './routes/verify.$id'
 import { Route as ApiPublicAssessmentsDispatchRouteImport } from './routes/api/public/assessments/dispatch'
 import { Route as ApiPublicEmailDispatchRouteImport } from './routes/api/public/email/dispatch'
 import { Route as ApiPublicTelegramDispatchRouteImport } from './routes/api/public/telegram/dispatch'
@@ -67,6 +69,11 @@ const AuthRoute = AuthRouteImport.update({
 const CalendarRoute = CalendarRouteImport.update({
   id: '/calendar',
   path: '/calendar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CertificatesRoute = CertificatesRouteImport.update({
+  id: '/certificates',
+  path: '/certificates',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CoursesRoute = CoursesRouteImport.update({
@@ -224,6 +231,11 @@ const StudentsIdRoute = StudentsIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => StudentsRoute,
 } as any)
+const VerifyIdRoute = VerifyIdRouteImport.update({
+  id: '/verify/$id',
+  path: '/verify/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicAssessmentsDispatchRoute =
   ApiPublicAssessmentsDispatchRouteImport.update({
     id: '/api/public/assessments/dispatch',
@@ -253,6 +265,7 @@ export interface FileRoutesByFullPath {
   '/analytics': typeof AnalyticsRoute
   '/auth': typeof AuthRoute
   '/calendar': typeof CalendarRoute
+  '/certificates': typeof CertificatesRoute
   '/courses': typeof CoursesRoute
   '/homework': typeof HomeworkRoute
   '/messages': typeof MessagesRoute
@@ -284,6 +297,7 @@ export interface FileRoutesByFullPath {
   '/student/progress': typeof StudentProgressRoute
   '/student/schedule': typeof StudentScheduleRoute
   '/students/$id': typeof StudentsIdRoute
+  '/verify/$id': typeof VerifyIdRoute
   '/api/public/assessments/dispatch': typeof ApiPublicAssessmentsDispatchRoute
   '/api/public/email/dispatch': typeof ApiPublicEmailDispatchRoute
   '/api/public/telegram/dispatch': typeof ApiPublicTelegramDispatchRoute
@@ -294,6 +308,7 @@ export interface FileRoutesByTo {
   '/analytics': typeof AnalyticsRoute
   '/auth': typeof AuthRoute
   '/calendar': typeof CalendarRoute
+  '/certificates': typeof CertificatesRoute
   '/courses': typeof CoursesRoute
   '/homework': typeof HomeworkRoute
   '/messages': typeof MessagesRoute
@@ -325,6 +340,7 @@ export interface FileRoutesByTo {
   '/student/progress': typeof StudentProgressRoute
   '/student/schedule': typeof StudentScheduleRoute
   '/students/$id': typeof StudentsIdRoute
+  '/verify/$id': typeof VerifyIdRoute
   '/api/public/assessments/dispatch': typeof ApiPublicAssessmentsDispatchRoute
   '/api/public/email/dispatch': typeof ApiPublicEmailDispatchRoute
   '/api/public/telegram/dispatch': typeof ApiPublicTelegramDispatchRoute
@@ -336,6 +352,7 @@ export interface FileRoutesById {
   '/analytics': typeof AnalyticsRoute
   '/auth': typeof AuthRoute
   '/calendar': typeof CalendarRoute
+  '/certificates': typeof CertificatesRoute
   '/courses': typeof CoursesRoute
   '/homework': typeof HomeworkRoute
   '/messages': typeof MessagesRoute
@@ -367,6 +384,7 @@ export interface FileRoutesById {
   '/student_/progress': typeof StudentProgressRoute
   '/student_/schedule': typeof StudentScheduleRoute
   '/students/$id': typeof StudentsIdRoute
+  '/verify/$id': typeof VerifyIdRoute
   '/api/public/assessments/dispatch': typeof ApiPublicAssessmentsDispatchRoute
   '/api/public/email/dispatch': typeof ApiPublicEmailDispatchRoute
   '/api/public/telegram/dispatch': typeof ApiPublicTelegramDispatchRoute
@@ -379,6 +397,7 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/auth'
     | '/calendar'
+    | '/certificates'
     | '/courses'
     | '/homework'
     | '/messages'
@@ -410,6 +429,7 @@ export interface FileRouteTypes {
     | '/student/progress'
     | '/student/schedule'
     | '/students/$id'
+    | '/verify/$id'
     | '/api/public/assessments/dispatch'
     | '/api/public/email/dispatch'
     | '/api/public/telegram/dispatch'
@@ -420,6 +440,7 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/auth'
     | '/calendar'
+    | '/certificates'
     | '/courses'
     | '/homework'
     | '/messages'
@@ -451,6 +472,7 @@ export interface FileRouteTypes {
     | '/student/progress'
     | '/student/schedule'
     | '/students/$id'
+    | '/verify/$id'
     | '/api/public/assessments/dispatch'
     | '/api/public/email/dispatch'
     | '/api/public/telegram/dispatch'
@@ -461,6 +483,7 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/auth'
     | '/calendar'
+    | '/certificates'
     | '/courses'
     | '/homework'
     | '/messages'
@@ -492,6 +515,7 @@ export interface FileRouteTypes {
     | '/student_/progress'
     | '/student_/schedule'
     | '/students/$id'
+    | '/verify/$id'
     | '/api/public/assessments/dispatch'
     | '/api/public/email/dispatch'
     | '/api/public/telegram/dispatch'
@@ -503,6 +527,7 @@ export interface RootRouteChildren {
   AnalyticsRoute: typeof AnalyticsRoute
   AuthRoute: typeof AuthRoute
   CalendarRoute: typeof CalendarRoute
+  CertificatesRoute: typeof CertificatesRoute
   CoursesRoute: typeof CoursesRoute
   HomeworkRoute: typeof HomeworkRoute
   MessagesRoute: typeof MessagesRoute
@@ -533,6 +558,7 @@ export interface RootRouteChildren {
   StudentPortfolioRoute: typeof StudentPortfolioRoute
   StudentProgressRoute: typeof StudentProgressRoute
   StudentScheduleRoute: typeof StudentScheduleRoute
+  VerifyIdRoute: typeof VerifyIdRoute
   ApiPublicAssessmentsDispatchRoute: typeof ApiPublicAssessmentsDispatchRoute
   ApiPublicEmailDispatchRoute: typeof ApiPublicEmailDispatchRoute
   ApiPublicTelegramDispatchRoute: typeof ApiPublicTelegramDispatchRoute
@@ -567,6 +593,13 @@ declare module '@tanstack/react-router' {
       path: '/calendar'
       fullPath: '/calendar'
       preLoaderRoute: typeof CalendarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/certificates': {
+      id: '/certificates'
+      path: '/certificates'
+      fullPath: '/certificates'
+      preLoaderRoute: typeof CertificatesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/courses': {
@@ -786,6 +819,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudentsIdRouteImport
       parentRoute: typeof StudentsRoute
     }
+    '/verify/$id': {
+      id: '/verify/$id'
+      path: '/verify/$id'
+      fullPath: '/verify/$id'
+      preLoaderRoute: typeof VerifyIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/assessments/dispatch': {
       id: '/api/public/assessments/dispatch'
       path: '/api/public/assessments/dispatch'
@@ -834,6 +874,7 @@ const rootRouteChildren: RootRouteChildren = {
   AnalyticsRoute: AnalyticsRoute,
   AuthRoute: AuthRoute,
   CalendarRoute: CalendarRoute,
+  CertificatesRoute: CertificatesRoute,
   CoursesRoute: CoursesRoute,
   HomeworkRoute: HomeworkRoute,
   MessagesRoute: MessagesRoute,
@@ -864,6 +905,7 @@ const rootRouteChildren: RootRouteChildren = {
   StudentPortfolioRoute: StudentPortfolioRoute,
   StudentProgressRoute: StudentProgressRoute,
   StudentScheduleRoute: StudentScheduleRoute,
+  VerifyIdRoute: VerifyIdRoute,
   ApiPublicAssessmentsDispatchRoute: ApiPublicAssessmentsDispatchRoute,
   ApiPublicEmailDispatchRoute: ApiPublicEmailDispatchRoute,
   ApiPublicTelegramDispatchRoute: ApiPublicTelegramDispatchRoute,

@@ -1,7 +1,22 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { StudentCoursesPage } from "@/components/student-courses-page";
+
+const certs = vi.hoisted(() => ({
+  list: vi.fn().mockResolvedValue([] as unknown[]),
+  download: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
+vi.mock("@/lib/python-beginner-certificates.functions", () => ({
+  getPythonCompletion: vi.fn(),
+  setPythonProjects: vi.fn(),
+  issuePythonCertificate: vi.fn(),
+  revokePythonCertificate: vi.fn(),
+  sendPythonCertificateEmail: vi.fn(),
+  listPythonCertificates: certs.list,
+}));
+vi.mock("@/lib/python-beginner-certificate-pdf", () => ({ downloadPythonBeginnerCertificate: certs.download }));
 
 const data = vi.hoisted(() => {
   const student = { id: "student-a", profile_id: "user-a", full_name: "Maya Example" };
@@ -37,5 +52,12 @@ describe("student courses", () => {
     const id = data.workspace.session.user.id; data.workspace.session.user.id = "unknown";
     try { render(<StudentCoursesPage />); expect(screen.getByText("No student profile linked yet")).toBeInTheDocument(); expect(screen.queryByText("Creative Coding")).not.toBeInTheDocument(); }
     finally { data.workspace.session.user.id = id; }
+  });
+  it("lets the signed-in student download an issued certificate PDF", async () => {
+    certs.list.mockResolvedValue([{ id: "cert-1", recipient_name: "Maya Example", revoked_at: null }]);
+    render(<StudentCoursesPage />);
+    const button = await screen.findByRole("button", { name: "Download certificate" });
+    fireEvent.click(button);
+    await waitFor(() => expect(certs.download).toHaveBeenCalledWith(expect.objectContaining({ id: "cert-1", recipient_name: "Maya Example" })));
   });
 });
