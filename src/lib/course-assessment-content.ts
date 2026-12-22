@@ -51,10 +51,28 @@ export const testThreeCriteria = [
   'Does add accept non-empty topics, and does show use a for loop and handle an empty list?',
   'Does show display the correct name and total, and can the student explain their tests and a fix?',
 ] as const;
+export const testFourInstructions = `Build a Reading Log for fictional books.
+
+1. Start with an empty list of books. Each book must be a dictionary with a title and a non-negative whole-number page count.
+2. Write a function named total_pages that takes the book list and returns the sum of the page counts. It must return zero for an empty list.
+3. Repeat an add, show, quit menu. Remove spaces at the ends of the choice and ignore uppercase letters.
+4. For add, ask for a title and page count. Reject an empty trimmed title. Use try / except to handle a page count that is not a whole number; also reject negative numbers. Show a helpful message and do not add the book when input is invalid.
+5. For show, use a for loop to display every title and page count. If the list is empty, say so. Show the total returned by total_pages.
+6. For an unknown choice, show a helpful message. Test an empty list, adding books, invalid and negative numbers, an empty title, an invalid menu choice and quitting. Present the program and explain your tests and one fix to your teacher.
+
+Use simple Python and fictional examples. The Hub runner accepts one input per line before running. The test does not upload or automatically grade your code.`;
+export const testFourCriteria = [
+  'Does the program store each valid book as a dictionary in a list?',
+  'Does total_pages accept the list and return the correct total, including zero for an empty list?',
+  'Does the menu repeat, clean choices, and handle unknown choices and quit?',
+  'Does add reject empty titles, non-whole-number input and negative pages without adding a book?',
+  'Does show use a for loop and handle an empty list, and can the student explain their tests and a fix?',
+] as const;
 export function practicalCriteriaForTest(title: string): readonly string[] | null {
   if (title === 'Python Beginner · Test 1' || title === 'Test 1') return practicalCriteria;
   if (title === 'Python Beginner · Test 2' || title === 'Test 2') return testTwoCriteria;
   if (title === 'Python Beginner · Test 3' || title === 'Test 3') return testThreeCriteria;
+  if (title === 'Python Beginner · Test 4' || title === 'Test 4') return testFourCriteria;
   return null;
 }
 export type AssessmentQuestion = { prompt: string; options: string[] };
