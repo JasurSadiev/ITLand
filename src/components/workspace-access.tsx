@@ -4,7 +4,7 @@ import { useWorkspace } from "@/components/workspace";
 // Authentication, recovery, and family invitations remain accessible without a session.
 export function isPublicPath(pathname: string) {
   const path = pathname.replace(/\/+$/, "") || "/";
-  return path === "/auth" || path === "/reset-password" || path.startsWith("/invite/");
+  return path === "/auth" || path === "/reset-password" || path.startsWith("/invite/") || path.startsWith("/verify/");
 }
 
 export function WorkspaceAccess({ pathname, children }: { pathname: string; children: ReactNode }) {

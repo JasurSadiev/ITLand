@@ -1,3 +1,4 @@
+import { FamilyPythonCertificates } from '@/components/python-beginner-certificates';
 import { ArrowRight, CalendarDays, GraduationCap, UsersRound } from "lucide-react";
 import { FamilyShell } from "@/components/family-shell";
 import { useWorkspace } from "@/components/workspace";
@@ -25,5 +26,6 @@ export function ParentChildrenPage() {
           <div className="flex items-center justify-between gap-3 p-5 md:p-6"><span className="flex items-center gap-2 text-xs text-muted-foreground"><GraduationCap className="size-4" />Learner overview</span><Button asChild variant="outline" size="sm"><a href={`/parent?child=${encodeURIComponent(student.id)}`}>View overview<ArrowRight className="size-4" /></a></Button></div>
         </article>;
       })}</div>}
+    {role === "parent" && <FamilyPythonCertificates />}
   </FamilyShell>;
 }
